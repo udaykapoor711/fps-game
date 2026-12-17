@@ -69,7 +69,7 @@ const $=(p,id)=>p.d.getElementById(id);
   mouse(D,'mousedown');await sleep(60);mouse(D,'mouseup');await sleep(2600);
   const sc=v.scorches.filter(s=>s.visible);check(sc.length>s0&&sc.every(s=>Math.abs(s.position.y-.012)<.02),'a frag blast scorches the deck where it went off');
   // station details do not change play
-  check(v.details.children.length>30&&v.details.children.some(c=>c.isInstancedMesh),'pipes, catwalks, railings, trays, signs and vents line the bulkheads ('+v.details.children.length+' pieces)');
+  {const pcs=v.details.children.reduce((a,c)=>a+(c.userData.merged||1),0);check(pcs>30&&v.details.children.some(c=>c.isInstancedMesh),'pipes, catwalks, railings, trays, signs and vents line the bulkheads ('+pcs+' pieces in '+v.details.children.length+' draws)')}
   let inSolid=false;v.details.traverse(o=>{if(v.solidMeshes.includes(o))inSolid=true});
   check(!inSolid&&v.los(V(-30,6.6,40.2),V(30,6.6,40.2)),'the details do not block movement or shots');
   check(v.bots[0].av.parts.length===11,'shoulder armour on figures can be hit');
