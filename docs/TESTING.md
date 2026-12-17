@@ -4,7 +4,7 @@
 
 `cd tests && npm install && npm test` runs the real `index.html` in jsdom (Node 22, jsdom 24.1.3) with a stub WebGL renderer, a stub Web Audio context and a mock PeerJS broker that links several pages in one process.
 
-Latest run on the `upgrade` branch, all passing:
+Latest run on the `round2` branch, all passing:
 
 | Suite | Checks | What it covers |
 |---|---|---|
@@ -17,8 +17,9 @@ Latest run on the `upgrade` branch, all passing:
 | visual | 15 | first-person hands, reload hand, bullet marks, scorches, casings, station details never blocking play |
 | perf | 24 | merged geometry, hits landing where walls are drawn, shadows per preset, contact shadows, planet detail, automatic resolution |
 | mobile | 46 | touch mode, phone-detected landscape message, full screen on first tap, iPhone home screen tip, move stick, look drag, both fire buttons, weapon tabs, every button, aim look speed, button size and left fire settings, two thumbs at once, pause, portrait pause, layout at 10 screen sizes and 3 button sizes, app manifest |
+| round2 | 56 | four suits and robot drones with the same hit zones, suit choice shared with other players, the 128 m map (hangars with doorways, container yards, walls with doors, raised walkways, spawns clear and inside the edge), cover blocking sight lines, walkway sight lines, aim by right click tap or hold, Ctrl+click, sniper double click, E key, trackpad pinch, two finger scroll that no longer switches weapons by accident, footstep variations, reflections, no errors |
 
-Total: 264 checks.
+Total: 320 checks.
 
 The net suite depends on real timers. Its reconnect check used to look once, 0.3 s after the drop, and could miss the message when the test reconnected faster than that; it now watches for the message during that time.
 
@@ -26,10 +27,10 @@ The net suite depends on real timers. Its reconnect check used to look once, 0.3
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| index.html | 158 KB | 55 KB |
+| index.html | 187 KB | 64 KB |
 | vendor/three.min.js (r128) | 603 KB | 149 KB |
 | vendor/peerjs.min.js (1.5.4) | 93 KB | 25 KB |
-| Total | 854 KB | about 229 KB |
+| Total | 883 KB | about 238 KB |
 
 There are no image, model or audio files: textures and sounds are generated in the browser at start.
 
@@ -94,3 +95,22 @@ The control positions were checked as placed at 568x320, 640x360, 667x375, 740x3
 5. With Show performance on, note FPS on Low and Medium. Auto resolution should keep it near 30 or above on a mid-range phone.
 6. Join a room from a phone and a computer together.
 7. Check that nothing important is hidden by a notch, rounded corners or the home bar.
+
+## Round 2 (bigger map, trackpad aim, footsteps, graphics, characters)
+
+What changed:
+- Map: 128 m across instead of about 60 m. Four corner hangars with doorways and inside rooms, container yards to the north and south, walls with three doorways on the east and west, raised walkways with rails, cargo lifts and blast shields to break up long open lines. 19 spawn points.
+- Aim and zoom without a right button: right click (tap to stay aimed, hold to aim while held, or choose Hold or Tap to switch in Settings), Ctrl+click, double click with the sniper, the E key, and a two finger pinch on a trackpad (pinch out to zoom in, pinch in to zoom out). A two finger scroll on a trackpad now needs a longer swipe before it changes weapon.
+- Footsteps: built from heel and toe hits on a metal deck with boot rubber, grit and a little kit rattle, six variations that never repeat back to back, plus heavier landings.
+- Graphics: relief on the floor, panels and crates, reflections of the station lights on metal, and softer lighting.
+- Characters: four suits to pick on the menu (Vanguard, Scout, Engineer, Marksman), each with its own helmet, visor, pack and gear. Practice drones are now robots.
+
+### Real device checklist for round 2
+
+1. MacBook trackpad: tap with two fingers to aim, hold two fingers to aim while held, Ctrl+click, double click with the sniper, pinch out and in while scoped, the E key. Two finger scrolling should not flick between weapons.
+2. Windows laptop trackpad: the left and right click zones, a two finger tap, and pinch (in Chrome and Edge it arrives as Ctrl+scroll).
+3. A mouse: right click tap and hold, wheel to switch weapons.
+4. Footsteps through headphones: walking, sprinting, crouching and landing should sound like boots on metal, not clicks.
+5. Graphics on Low, Medium and High: relief and reflections look right and the frame rate stays close to before.
+6. Each suit looks different from the others, both on the menu choice and on another player's screen.
+7. The bigger map: walk every area and check nothing traps you and the cover hides you.

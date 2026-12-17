@@ -49,10 +49,10 @@ const $=(p,id)=>p.d.getElementById(id);
   v.inv.carbine.ammo=10;v.startReload();let far=0;const t0=Date.now();while(v.reloadUntil&&Date.now()-t0<3000){await sleep(30);if(v.vmHandL)far=Math.max(far,v.vmHandL.position.distanceTo(v.vmHandLRest))}
   await sleep(100);check(far>.08&&v.vmHandL.position.distanceTo(v.vmHandLRest)<1e-6,'the left hand reaches for the magazine while reloading and returns ('+far.toFixed(2)+' m)');
   // impact marks on a wall
-  v.P.pos.set(0,0,37);v.P.vel.set(0,0,0);v.P.yaw=Math.PI;v.P.pitch=0;v.P.stance=0;await sleep(300);
+  v.P.pos.set(0,0,v.HALF-4);v.P.vel.set(0,0,0);v.P.yaw=Math.PI;v.P.pitch=0;v.P.stance=0;await sleep(300);
   const n0=v.marks.filter(m=>m.visible).length;mouse(D,'mousedown');await sleep(60);mouse(D,'mouseup');await sleep(100);
   const vis=v.marks.filter(m=>m.visible);const m=vis[vis.length-1];
-  check(vis.length>n0&&m&&Math.abs(m.position.z-(41-.012))<.03,'a shot at the bulkhead leaves a mark on its surface ('+(m?m.position.z.toFixed(3):'none')+')');
+  check(vis.length>n0&&m&&Math.abs(m.position.z-(v.HALF-1-.012))<.03,'a shot at the bulkhead leaves a mark on its surface ('+(m?m.position.z.toFixed(3):'none')+')');
   if(m){const dir=m.getWorldDirection(V(0,0,0));check(dir.z<-.99,'the mark lies flat against the wall ('+dir.toArray().map(x=>x.toFixed(2)).join(',')+')')}
   for(let i=0;i<100;i++)v.mark(V(0,1,40.98),V(0,0,-1),.09);check(v.marks.length<=48,'old marks are reused, never more than 48 ('+v.marks.length+')');
   const mm=v.marks[0];mm.visible=true;mm.userData.born=D.w.performance.now()/1000-28;await sleep(100);const op=mm.material.opacity;mm.userData.born-=5;await sleep(100);
@@ -71,7 +71,7 @@ const $=(p,id)=>p.d.getElementById(id);
   // station details do not change play
   {const pcs=v.details.children.reduce((a,c)=>a+(c.userData.merged||1),0);check(pcs>30&&v.details.children.some(c=>c.isInstancedMesh),'pipes, catwalks, railings, trays, signs and vents line the bulkheads ('+pcs+' pieces in '+v.details.children.length+' draws)')}
   let inSolid=false;v.details.traverse(o=>{if(v.solidMeshes.includes(o))inSolid=true});
-  check(!inSolid&&v.los(V(-30,6.6,40.2),V(30,6.6,40.2)),'the details do not block movement or shots');
+  check(!inSolid&&v.los(V(-30,6.6,v.HALF-1.8),V(30,6.6,v.HALF-1.8)),'the details do not block movement or shots');
   check(v.bots[0].av.parts.length===11,'shoulder armour on figures can be hit');
   check(D.errs.length===0,'no script errors'+(D.errs.length?': '+D.errs.join(' | '):''));
   console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);

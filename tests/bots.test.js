@@ -47,11 +47,11 @@ const $=(p,id)=>p.d.getElementById(id);
   chips[1].click();
   // navigation grid
   v.navBuild();const {navOk,navH,navCov}=v.nav;let ok=0;for(const x of navOk)ok+=x;
-  check(ok>4000&&ok<6561,'walkable cells found ('+ok+' of 6561)');
+  const NN=v.NAV_N,NO=v.NAV_O,HF=v.HALF;check(ok>NN*NN*.55&&ok<NN*NN,'walkable cells found ('+ok+' of '+NN*NN+')');
   check(navCov.length>60,'cover spots found next to obstacles ('+navCov.length+')');
-  const k=(x,z)=>(x+40)*81+(z+40);
+  const k=(x,z)=>(x+NO)*NN+(z+NO);
   check(navOk[k(0,0)]&&Math.abs(navH[k(0,0)]-3)<.01,'top of the central deck is walkable at 3 m');
-  check(!navOk[k(41,0)]&&!navOk[k(0,-41)],'outer walls are not walkable');
+  check(!navOk[k(HF-1,0)]&&!navOk[k(0,-(HF-1))],'outer walls are not walkable');
   const blk=p=>v.scene&&D.w.__vl.los?false:false;
   const pathOk=(pa)=>{for(let i=1;i<pa.length;i++){const a=pa[i-1],b=pa[i];if(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))>1||b.y-a.y>1.15)return false}return true};
   const p1=v.navPath(V(-30,0,-30),V(30,0,30));
@@ -99,8 +99,8 @@ const $=(p,id)=>p.d.getElementById(id);
   b0.dead=true;b0.respawnAt=1e12;await sleep(50);
   // cover: hurt it and make it take cover
   // find a spot where the drone stands in the open, in your sight, with cover a few metres away
-  let sc=null;for(const kk of navCov){if(sc)break;const x=Math.floor(kk/81)-40,z=kk%81-40,y=navH[kk];if(y>.1)continue;
-    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const T=V(x+dx*12,1.62,z+dz*12),B=V(x-dx*4,0,z-dz*4);if(Math.abs(T.x)>37||Math.abs(T.z)>37||Math.abs(B.x)>37||Math.abs(B.z)>37)continue;
+  let sc=null;for(const kk of navCov){if(sc)break;const x=Math.floor(kk/NN)-NO,z=kk%NN-NO,y=navH[kk];if(y>.1)continue;
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const T=V(x+dx*12,1.62,z+dz*12),B=V(x-dx*4,0,z-dz*4);if(Math.abs(T.x)>HF-4||Math.abs(T.z)>HF-4||Math.abs(B.x)>HF-4||Math.abs(B.z)>HF-4)continue;
       if(!v.los(T,V(x,1,z))&&v.los(T,V(B.x,1.6,B.z))&&v.standY(B.x,B.z)===0&&v.standY(T.x,T.z)===0){sc={T,B};break}}}
   check(!!sc,'found a test spot with nearby cover');
   const T0=sc.T;placeP(T0.x,T0.z,0);park(b0,sc.B.x,sc.B.z);
@@ -121,7 +121,7 @@ const $=(p,id)=>p.d.getElementById(id);
   await sleep(300);for(let i=0;i<v.bots.length;i++)prev[i].copy(v.bots[i].pos);
   for(let t=0;t<150;t++){await sleep(100);v.bots.forEach((b,i)=>{start[i].d+=Math.hypot(b.pos.x-prev[i].x,b.pos.z-prev[i].z);prev[i].copy(b.pos)})}
   check(start.every(s=>s.d>20),'drones keep moving around the map for 15 s ('+start.map(s=>s.d.toFixed(0)).join(', ')+' m)');
-  check(v.bots.every(b=>Math.abs(b.pos.x)<40.5&&Math.abs(b.pos.z)<40.5&&b.pos.y>=0),'drones stay inside the deck');
+  check(v.bots.every(b=>Math.abs(b.pos.x)<HF-1.3&&Math.abs(b.pos.z)<HF-1.3&&b.pos.y>=0),'drones stay inside the deck');
   check(D.errs.length===0,'no script errors'+(D.errs.length?': '+D.errs.join(' | '):''));
   console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
