@@ -3,7 +3,7 @@
   "private": true,
   "description": "Headless tests for Voidline (jsdom with a stub renderer and a mock PeerJS broker)",
   "scripts": {
-    "test": "node feel.test.js && node hud.test.js && node multiplayer.test.js && node net.test.js"
+    "test": "node feel.test.js && node hud.test.js && node multiplayer.test.js && node net.test.js && node bots.test.js"
   },
   "devDependencies": {
     "jsdom": "24.1.3"
