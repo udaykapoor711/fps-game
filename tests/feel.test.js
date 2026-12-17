@@ -65,7 +65,7 @@ const move=(p,dx,dy)=>{const e=new p.w.MouseEvent('mousemove',{bubbles:true});Ob
   await tap(D,'Digit2');await sleep(450);mouse(D,'mousedown',2);await sleep(700);
   check(D.d.getElementById('scope').style.display==='block'&&Math.abs(v.camera.fov-20)<1,'sniper zooms to the scope');
   const hint1=D.d.getElementById('scopeHint').textContent;key(D,'ShiftLeft');await sleep(200);const hint2=D.d.getElementById('scopeHint').textContent;key(D,'ShiftLeft','keyup');
-  check(hint1.includes('Hold Shift')&&hint2.includes('Holding'),'Shift holds breath while scoped');
+  check(hint1.includes('Left Shift')&&hint2.includes('Holding'),'Shift holds breath while scoped');
   mouse(D,'mouseup',2);await sleep(300);
   // sensitivity setting
   const y0=v.P.yaw;move(D,100,0);const d1=y0-v.P.yaw;v.cfg.sens=2;const y1=v.P.yaw;move(D,100,0);const d2=y1-v.P.yaw;v.cfg.sens=1;
