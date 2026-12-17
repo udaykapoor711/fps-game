@@ -36,6 +36,16 @@ Vercel serves static files only, with no long-running WebSocket server. A true d
 6. **Visuals:** first-person hands, better character models, muzzle flash, impact sparks and marks, dust particles, industrial details (pipes, catwalks, railings), static shadows baked once.
 7. **Performance:** merged static geometry, instancing, pooled effects, dynamic resolution, planet level of detail, FPS and memory overlay.
 8. **Testing:** automated jsdom tests for gameplay and networking, measured download size and script cost, and a manual checklist for Chrome, Edge, Firefox and Safari.
+9. **Mobile (landscape):** touch controls (move stick, drag to look, fire, aim, jump, crouch and prone, reload, weapon switch, grenade), a rotate-your-phone prompt in portrait, fullscreen on tap, no pointer lock on touch, lighter graphics by default on phones.
+
+## Progress
+- Phase 1 done: `fff218b`. Phase 2 done: `e428858`. Phase 3 done: `9cf0763`.
+
+## Known limits after phase 3
+- The host is trusted. It checks everyone else's hits, but a modified host browser could still cheat.
+- If the host leaves or crashes, the room ends after 20 seconds; there is no host migration.
+- Public matchmaking needs a server and is not shown in the game.
+- Your own movement is predicted locally and never corrected by the host; the host only flags impossible jumps and speeds and refuses hits from flagged players.
 
 ## Files
 - `index.html`: most changes (the game is one file; it stays one file unless it becomes hard to manage).
