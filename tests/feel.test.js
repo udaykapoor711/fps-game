@@ -76,7 +76,7 @@ const move=(p,dx,dy)=>{const e=new p.w.MouseEvent('mousemove',{bubbles:true});Ob
   check(lights()===L0,'grenade blast adds no new lights ('+L0+' lights before and after)');
   await tap(D,'Digit1');await sleep(450);
   for(let k=0;k<3;k++){v.inv.carbine.ammo=30;mouse(D,'mousedown');await sleep(1000);mouse(D,'mouseup');await sleep(300)}
-  await sleep(600);check(v.trPool.length<=12&&v.spPool.length<=40&&v.fx===0,'tracers and sparks are reused (pool '+v.trPool.length+' tracers, '+v.spPool.length+' sparks)');
+  await sleep(2600);check(v.trPool.length<=12&&v.spPool.length<=40&&v.fx===0,'tracers, sparks and casings are reused and finish (pool '+v.trPool.length+' tracers, '+v.spPool.length+' sparks)');
   // landing
   v.P.pos.set(0,6,30);v.P.vel.set(0,0,0);await sleep(900);check(v.P.onGround&&v.P.pos.y===0,'falls and lands cleanly');
   check(D.errs.length===0,'no script errors');D.errs.slice(0,5).forEach(e=>console.log('  ',e.slice(0,400)));
