@@ -67,7 +67,7 @@ let fails=0;const check=(c,msg)=>{console.log((c?'PASS ':'FAIL ')+msg);if(!c)fai
   await tap(B,'Space');check(PB.stance===0,'Space stands up');
   // set positions: B at (0,0,30), A at (0,0,37) facing -z, C at (3,0,37)
   const place=(P,x,z,yaw)=>{P.pos.set(x,0,z);P.vel.set(0,0,0);P.yaw=yaw;P.pitch=0;P.inv=0};
-  place(PB,0,30,0);place(PA,0,37,0);place(PC,3,37,Math.atan2(3,7));await sleep(400);
+  place(PB,0,30,0);place(PA,0,37,0);place(PC,3,37,Math.atan2(3,7));await sleep(1700); // the host ignores hits for 1.5 s after a teleport
   // C hits B once
   mouse(C,'mousedown');await sleep(60);mouse(C,'mouseup');await sleep(400);
   check(PB.hp<100,'rifle hit lands on another player (B hp '+PB.hp+')');
