@@ -1,0 +1,21 @@
+# Voidline
+
+A sci-fi first-person arena shooter that runs in the browser. Up to 12 pilots per room, peer-to-peer.
+
+## Play
+Open the site, pick a name, then:
+- **Create room**: you get a five-letter code and an invite link. You choose the match length (5, 10, 15 minutes or custom) and start the match.
+- **Join**: enter a friend's code, or open their invite link.
+- **Practice**: solo against drones.
+
+Controls: WASD move, mouse aim, left click fire, right click scope, Space jump, C crouch, Z prone, R reload, 1 to 5 or wheel or Q to switch weapons, Tab scoreboard.
+
+## How multiplayer works
+Rooms are peer-to-peer over WebRTC using PeerJS and its free public broker. The room creator's browser hosts the match, so the creator must keep their tab open. Some strict networks block peer-to-peer connections.
+
+## Deploy
+It is a static site with no build step. On Vercel: New Project, import this repository, Framework preset "Other", Deploy.
+Locally: `npx serve .` or any static file server.
+
+## Libraries
+three.js r128 (MIT) and PeerJS 1.5.4 (MIT), in `vendor/`.
