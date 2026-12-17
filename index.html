@@ -2,8 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Voidline"><meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Voidline arena</title>
 <meta name="description" content="Voidline is a sci-fi first-person shooter that runs in the browser. Players create a room, share its code with friends, and fight timed matches on the open deck of an orbital station with platforms, cargo cover and thruster pads, using a pulse rifle, a scoped rail sniper, an energy blade, frag and smoke grenades. Crouch, go prone, jump onto obstacles; a scoreboard tracks kills, deaths and assists. Practice mode pits you against training drones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,7 +13,7 @@
 <style>
 :root{color-scheme:dark;--ink:#eceef1;--dim:#9aa1ab;--cyan:#e9ecef;--pink:#e2543f;--lime:#f0b44c;--panel:rgba(12,14,18,.8);--line:rgba(255,255,255,.16)}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#000;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
 #game canvas{display:block}
 h1,h2,.hud,button,.code{font-family:'Barlow Condensed',Inter,sans-serif}
 button{font-size:16px;font-weight:600;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:#1a1d22;color:var(--ink);cursor:pointer}
@@ -113,13 +115,19 @@ tr.me td{color:var(--lime)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 @media(max-width:600px){.screen{background:rgba(4,5,7,.9)}#slots div{min-width:44px;padding:4px}#slots span{display:none}}
 /* phones and tablets: touch controls, landscape only */
-body.touch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.touch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body.touch input{-webkit-user-select:text;user-select:text}
 #touch{position:fixed;inset:0;display:none;z-index:4;touch-action:none;-webkit-touch-callout:none}
+#sa{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#touchBox,#fullRow,#iosTip,#fsTip{display:none}body.touch #touchBox{display:block}body.touch #fullRow.on{display:flex}body.touch #iosTip.on,#fsTip.on{display:block}
+#iosTip{color:var(--ink);border-left:3px solid var(--pink);padding-left:10px}
 body.tplay #touch{display:block}
 .tb{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(12,14,18,.42);border:1.5px solid rgba(255,255,255,.34);color:rgba(255,255,255,.92);font:600 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 1px 2px #000}
 .tb.sq{border-radius:8px;font-size:13px}
 .tb.on{background:rgba(255,255,255,.3);border-color:#fff}
 .tb.fire{background:rgba(226,84,63,.32);border-color:rgba(226,84,63,.8);font-size:17px}
+.tb.wb{border-radius:8px;font-size:13px;background:rgba(12,14,18,.5);border-color:rgba(255,255,255,.22);color:rgba(255,255,255,.7)}
+.tb.wb.cur{border-color:#fff;color:#fff;background:rgba(40,44,52,.75)}
 #tstick{position:absolute;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(12,14,18,.25);opacity:.45;pointer-events:none}
 #tstick.on{opacity:.9}
 #tknob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.6)}
@@ -131,8 +139,8 @@ body.touch #mini{width:88px;height:88px;top:10px;left:calc(10px + var(--sl))}
 body.touch #hpbox{left:calc(108px + var(--sl));top:10px;bottom:auto;width:130px}
 body.touch #hpnum{font-size:24px}body.touch #hpbar{height:7px;margin-top:4px}body.touch #stance{font-size:12px;margin-top:2px}
 body.touch #netst{top:104px;left:calc(10px + var(--sl));font-size:12px}
-body.touch #feed{top:126px;left:calc(10px + var(--sl));right:auto;align-items:flex-start;font-size:12px;max-width:40vw}
-body.touch #feed div:nth-child(n+4){display:none}
+body.touch #feed{top:70px;left:50%;right:auto;transform:translateX(-50%);align-items:center;font-size:12px;max-width:44vw}
+body.touch #feed div:nth-child(n+3){display:none}
 body.touch #clock{font-size:20px;top:6px;padding:0 12px}
 body.touch #teamsc{top:40px;font-size:15px}
 body.touch #ammo{right:calc(12px + var(--sr));top:56px;bottom:auto}
@@ -172,7 +180,7 @@ body.touch .kbBox{display:none}
   <div id="board"><h2 id="boardTitle">Scoreboard</h2><table><thead><tr><th>Pilot</th><th class="n">Kills</th><th class="n">Deaths</th><th class="n">Assists</th></tr></thead><tbody id="boardBody"></tbody></table></div>
 </div>
 
-<div id="touch" aria-hidden="true"><div id="tstick"><div id="tknob"></div></div></div>
+<div id="touch" aria-hidden="true"><div id="tstick"><div id="tknob"></div></div></div><div id="sa"></div>
 <div id="rotate" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div>Phone detected</div><div>Turn your phone sideways to landscape mode to play</div><div class="note" style="font:14px/1.4 Inter,sans-serif">If the screen does not turn, switch off rotation lock.</div></div>
 <div id="pause"><div><h2 id="pauseH">Click to enter the arena</h2><p class="sub" id="pauseSub">Esc frees the mouse · Tab shows the scoreboard</p><div class="row"><button id="pauseSet">Settings</button><button id="pauseLeave">Leave match</button></div></div></div>
 
@@ -180,6 +188,8 @@ body.touch .kbBox{display:none}
   <div class="card">
     <h1>VOID<span>LINE</span></h1>
     <p class="sub">Sci-fi arena shooter. Make a room, send the code to friends, and fight a timed match.</p>
+    <div class="row" id="fullRow" style="margin:-6px 0 4px"><button id="fullGo">Play full screen</button></div>
+    <p class="note" id="iosTip">iPhone Safari cannot hide its bars. For full screen, tap Share, then Add to Home Screen, and open Voidline from the new icon.</p>
     <label for="nameIn">Pilot name</label>
     <input id="nameIn" maxlength="16" autocomplete="off" placeholder="Your name">
     <label>Suit colour</label>
@@ -254,7 +264,12 @@ body.touch .kbBox{display:none}
     <div class="box"><h2>Sound</h2><div class="set">
       <span>Volume</span><input type="range" id="sVol" min="0" max="1" step="0.05" aria-label="Volume"><output id="oVol"></output>
     </div></div>
-    <div class="box" id="fsBox"><h2>Display</h2><div class="row"><button id="fsBtn">Full screen</button></div></div>
+    <div class="box" id="touchBox"><h2>Touch controls</h2><div class="set">
+      <span>Look speed when aiming</span><input type="range" id="sTads" min="0.3" max="2" step="0.05" aria-label="Look speed while aiming"><output id="oTads"></output>
+      <span>Button size</span><input type="range" id="sTbs" min="0.9" max="1.3" step="0.05" aria-label="Touch button size"><output id="oTbs"></output>
+      <span>Left fire button</span><input type="checkbox" id="sLfire" aria-label="Show a second fire button on the left"><span></span>
+    </div><div class="row" style="margin-top:10px"><button id="touchReset">Reset touch controls</button></div></div>
+    <div class="box" id="fsBox"><h2>Display</h2><div class="row"><button id="fsBtn">Full screen</button></div><p class="note" id="fsTip">iPhone Safari cannot go full screen. Tap Share, then Add to Home Screen, and open Voidline from the new icon for a full screen game.</p></div>
     <div class="box kbBox"><h2>Controls</h2><p class="note" style="margin:0 0 10px">Click a key, then press the new one. Esc cancels.</p><div class="kb" id="kbList"></div>
       <div class="row" style="margin-top:12px"><button id="kbReset">Reset controls</button><button id="allReset">Reset all settings</button></div></div>
   </div>
@@ -268,6 +283,8 @@ body.touch .kbBox{display:none}
 const $=id=>document.getElementById(id);
 const TOUCH=(()=>{const q=/[?&]touch=([01])/.exec(location.search);if(q)return q[1]==='1';return !!(window.matchMedia&&matchMedia('(hover: none) and (pointer: coarse)').matches)})();
 if(TOUCH)document.body.classList.add('touch');
+const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=!!(navigator.standalone||(window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches)));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 const r2=v=>Math.round(v*100)/100;
@@ -756,7 +773,7 @@ const inv={};
 function resetInv(){for(const w of W)inv[w.id]={ammo:w.mag||0,res:w.reserve||0,count:w.count||0}}
 resetInv();
 let cur=0,prevW=0,nextFire=0,reloadUntil=0,swapUntil=0,scoped=false,firing=false,kickT=0,swingT=9,throwT=9;
-const CFG0={sens:1,fov:75,invert:false,vol:.8,gfx:TOUCH?'low':'medium',perf:false,dynres:true};const cfg=Object.assign({},CFG0,store.get('cfg',{}));
+const CFG0={sens:1,fov:75,invert:false,vol:.8,gfx:TOUCH?'low':'medium',perf:false,dynres:true,tbs:1,tads:1,lfire:true};const cfg=Object.assign({},CFG0,store.get('cfg',{}));
 // feel state: view recoil, viewmodel spring, sway, aim-down-sights, breath, sprint, landing
 const RC={p:0,y:0};let vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,swayY=0,mouseDX=0,mouseDY=0,breath=1,breathOut=false,landDip=0,camBob=0,stepPh=0,reloadStage=0;
 const ADS={carbine:[0,-.0885,-.3],rail:[0,-.1,-.28]};
@@ -1133,12 +1150,12 @@ function bindKey(action,code){if(KB_RESERVED.test(code))return false;const other
 function renderKB(){const el=$('kbList');el.textContent='';for(const a of Object.keys(KB0)){const l=document.createElement('span');l.textContent=KB_LABEL[a];
   const b=btn(binding===a?'Press a key':keyName(KB[a]),binding===a?'wait':'',()=>{binding=binding===a?null:a;renderKB()});b.setAttribute('aria-label',KB_LABEL[a]+': '+keyName(KB[a]));el.append(l,b)}}
 function renderKeysHelp(){const el=$('keysHelp');el.textContent='';const n=keyName;
-  if(TOUCH){for(const[k,v]of[['Left thumb','Move · push fully forward to sprint'],['Right thumb','Look · drag the Fire button to aim while shooting'],['Aim','Tap to aim down sights, tap again to stop · hold with the sniper to steady'],['Buttons','Jump, crouch, prone, reload, switch weapon, throw a frag'],['Score','Hold to see the scoreboard']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}return}
+  if(TOUCH){for(const[k,v]of[['Left thumb','Move · the stick appears where you touch · push fully forward to sprint'],['Right thumb','Drag anywhere on the right to look · drag a Fire button to aim while shooting'],['Fire','Big button on the right, a second one on the left for two thumb shooting'],['Aim','Tap to aim down sights, tap again to stop · hold with the sniper to steady'],['Buttons','Jump, crouch, prone, reload, frag and smoke sit around the right thumb'],['Weapons','Tap Rifle, Sniper or Blade at the bottom'],['Score','Hold to see the scoreboard'],['Settings','Change look speed, button size and the left fire button']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}return}
   for(const[k,v]of[[n(KB.fwd)+n(KB.left)+n(KB.back)+n(KB.right),'Move · '+n(KB.sprint)+' sprint'],[n(KB.jump),'Jump (land on crates and platforms)'],[n(KB.crouch)+' / '+n(KB.prone),'Crouch / lie prone (press again to stand)'],['Mouse','Aim and fire · right button aims down sights'],['1 to 5','Rifle, sniper, blade, frag, smoke · wheel or '+n(KB.swap)+' also switch'],[n(KB.reload)+' · Tab','Reload · scoreboard']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}}
 /* settings panel */
 function saveCfg(){store.set('cfg',cfg)}
 function syncSettings(){$('sSens').value=cfg.sens;$('oSens').textContent=(+cfg.sens).toFixed(2);$('sFov').value=cfg.fov;$('oFov').textContent=cfg.fov+'°';$('sInv').checked=!!cfg.invert;
-  $('sVol').value=cfg.vol;$('oVol').textContent=Math.round(cfg.vol*100)+'%';$('sPerf').checked=!!cfg.perf;$('sDyn').checked=!!cfg.dynres;
+  $('sVol').value=cfg.vol;$('oVol').textContent=Math.round(cfg.vol*100)+'%';$('sTads').value=cfg.tads;$('oTads').textContent=(+cfg.tads).toFixed(2);$('sTbs').value=cfg.tbs;$('oTbs').textContent=Math.round(cfg.tbs*100)+'%';$('sLfire').checked=!!cfg.lfire;$('sPerf').checked=!!cfg.perf;$('sDyn').checked=!!cfg.dynres;
   [...$('gfxRow').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cfg.gfx));$('gfxNote').textContent=(GFX[cfg.gfx]||GFX.medium).note;
   $('fsBtn').textContent=document.fullscreenElement||document.webkitFullscreenElement?'Leave full screen':'Full screen';renderKB()}
 function openSettings(){binding=null;syncSettings();$('setPanel').classList.add('on');$('setClose').focus()}
@@ -1175,34 +1192,58 @@ function goFull(){const d=document.documentElement,f=d.requestFullscreen||d.webk
   const land=()=>{try{const o=screen.orientation;if(o&&o.lock){const r=o.lock('landscape');if(r&&r.catch)r.catch(()=>{})}}catch(e){}};
   if(f&&!inFs){try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.then)r.then(land,()=>{});else land()}catch(e){}}else land()}
 $('pause').addEventListener('click',engage);
-/* touch controls: left thumb moves (push fully forward to sprint), right thumb looks, buttons on the right */
-const TB=[ // r and b are px from the right and bottom edges, s is the diameter
-  {k:'fire',label:'Fire',r:22,b:48,s:84},{k:'aim',label:'Aim',r:118,b:26,s:58},{k:'reload',label:'Reload',r:186,b:22,s:48},
-  {k:'jump',label:'Jump',r:30,b:146,s:54},{k:'crouch',label:'Crouch',r:112,b:96,s:48},{k:'prone',label:'Prone',r:170,b:90,s:48},
-  {k:'nade',label:'Frag',r:96,b:156,s:48},{k:'swap',label:'Switch',r:156,b:148,s:48},
-  {k:'pause',label:'II',r:10,t:8,s:44,sq:1},{k:'score',label:'Score',r:70,t:8,s:52,sq:1}];
-const T_={stick:null,look:new Map(),btn:new Map(),mx:0,my:0,sprint:false,breath:false,aimTap:false,aimT:0,shown:false};
-if(TOUCH){const L=$('touch');for(const b of TB){const e=document.createElement('div');e.className='tb'+(b.k==='fire'?' fire':'')+(b.sq?' sq':'');e.dataset.t=b.k;e.textContent=b.label;
-    Object.assign(e.style,{width:b.s+(b.sq?8:0)+'px',height:(b.sq?40:b.s)+'px',right:'calc('+b.r+'px + var(--sr))'},b.t!=null?{top:b.t+'px'}:{bottom:b.b+'px'});L.appendChild(e)}
-  $('pauseH').textContent='Tap to play';$('needs').textContent='Phone detected: play in landscape mode, holding your phone sideways. Starting a match goes full screen.';$('pauseSub').textContent='Left thumb moves, right thumb looks. Pause is at the top right.';$('lookH').textContent='Look';
-  addEventListener('resize',()=>{if(innerHeight>innerWidth&&touchPlay){touchPlay=false;syncPause()}});
+/* touch controls: a floating stick under the left thumb, drag anywhere on the right to look,
+   a big Fire button for the right thumb and a second one on the left, actions in an arc around the right thumb,
+   weapon tabs along the bottom. Positions are worked out for each screen size, inside the notch and home bar areas. */
+const TB=[ // base layout at size 100%: r or l and b are px from the right or left and bottom edges, s is the diameter
+  {k:'fire',label:'Fire',r:24,b:70,s:84},{k:'aim',label:'Aim',r:124,b:84,s:56},{k:'reload',label:'Reload',r:140,b:14,s:46},
+  {k:'jump',label:'Jump',r:28,b:168,s:52},{k:'crouch',label:'Crouch',r:22,b:10,s:48},{k:'prone',label:'Prone',r:82,b:8,s:44},
+  {k:'nade',label:'Frag',r:112,b:156,s:46},{k:'smoke',label:'Smoke',r:172,b:136,s:42},
+  {k:'lfire',label:'Fire',l:26,b:130,s:62},
+  {k:'pause',label:'II',r:10,t:8,s:44,sq:1},{k:'score',label:'Score',r:70,t:8,s:52,sq:1},
+  {k:'w0',label:'Rifle',wb:0},{k:'w1',label:'Sniper',wb:1},{k:'w2',label:'Blade',wb:2}];
+const T_={stick:null,look:new Map(),btn:new Map(),mx:0,my:0,sprint:false,breath:false,aimTap:false,aimT:0,shown:false,els:{},rects:{},sc:1,sa:{t:0,r:0,b:0,l:0},wcur:-1};
+if(TOUCH){const L=$('touch');for(const b of TB){const e=document.createElement('div');e.className='tb'+(b.k==='fire'||b.k==='lfire'?' fire':'')+(b.sq?' sq':'')+(b.wb!=null?' wb':'');e.dataset.t=b.k;e.textContent=b.label;L.appendChild(e);T_.els[b.k]=e}
+  $('pauseH').textContent='Tap to play';$('needs').textContent='Phone detected: play in landscape mode, holding your phone sideways. The game goes full screen when you tap, where your browser allows it.';$('pauseSub').textContent='Left thumb moves, right thumb looks and fires. Pause is at the top right.';$('lookH').textContent='Look';$('sSens').previousElementSibling.textContent='Look speed';
+  addEventListener('resize',()=>{placeButtons();if(innerHeight>innerWidth&&touchPlay){touchPlay=false;syncPause()}});
+  addEventListener('orientationchange',()=>setTimeout(placeButtons,250));
+  for(const ev of['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault());
   L.addEventListener('touchstart',tStart,{passive:false});L.addEventListener('touchmove',tMove,{passive:false});L.addEventListener('touchend',tEnd,{passive:false});L.addEventListener('touchcancel',tEnd,{passive:false})}
-function stickRest(){const s=$('tstick');s.classList.remove('on');s.style.left='calc('+(30+50)+'px + var(--sl))';s.style.top=(innerHeight-20-50)+'px';$('tknob').style.transform=''}
+function saInsets(){const s=getComputedStyle($('sa')),f=v=>Math.max(0,parseFloat(v)||0);return{t:f(s.paddingTop),r:f(s.paddingRight),b:f(s.paddingBottom),l:f(s.paddingLeft)}}
+function placeButtons(){if(!TOUCH)return;const Wd=innerWidth,Ht=innerHeight,sa=T_.sa=saInsets(),R={};
+  const sc=T_.sc=clamp(Math.min(clamp(+cfg.tbs||1,.9,1.3),(Ht-sa.b-100)/222,(Wd*.58-sa.r-10)/214),.6,1.3);
+  for(const b of TB){const e=T_.els[b.k];if(!e||b.wb!=null)continue;
+    if(b.k==='lfire'&&!cfg.lfire){e.style.display='none';continue}e.style.display='';let x,y,w,h;
+    if(b.t!=null){w=b.s+(b.sq?8:0);h=b.sq?40:b.s;x=Wd-sa.r-b.r-w;y=sa.t+b.t}
+    else{w=h=Math.round(b.s*sc);y=Ht-sa.b-(b.b+b.s)*sc;x=b.l!=null?sa.l+b.l*sc:Wd-sa.r-(b.r+b.s)*sc;e.style.fontSize=Math.round((b.k==='fire'||b.k==='lfire'?17:b.s<46?12:14)*Math.min(1.15,Math.max(.85,sc)))+'px'}
+    R[b.k]={x,y,w,h}}
+  // weapon tabs: centred along the bottom, kept clear of the right thumb buttons and the stick's resting place
+  const th=34,gap=6,by=Ht-sa.b-6-th,minL=sa.l+144;let lim=Wd-sa.r-8;
+  for(const k in R){const r=R[k];if(r.x>Wd/2&&r.y+r.h>by-4)lim=Math.min(lim,r.x-8)}
+  const tw=clamp((lim-minL-2*gap)/3,40,64),tot=3*tw+2*gap,right=Math.max(minL+tot,Math.min(Wd/2+tot/2,lim));
+  for(let i=0;i<3;i++)R['w'+i]={x:right-tot+i*(tw+gap),y:by,w:tw,h:th};
+  for(const k in R){const e=T_.els[k],r=R[k];Object.assign(e.style,{left:Math.round(r.x)+'px',top:Math.round(r.y)+'px',width:Math.round(r.w)+'px',height:Math.round(r.h)+'px',right:'',bottom:''})}
+  T_.rects=R;stickRest()}
+function stickRest(){const s=$('tstick'),sa=T_.sa;s.classList.remove('on');s.style.left=(sa.l+80)+'px';s.style.top=(innerHeight-sa.b-70)+'px';$('tknob').style.transform=''}
 function tReset(){T_.stick=null;T_.look.clear();for(const[,x]of T_.btn)x.el.classList.remove('on');T_.btn.clear();T_.mx=T_.my=0;T_.sprint=T_.breath=false;keys.Tab=false;firing=false;if(TOUCH)stickRest()}
-function touchSync(){const on=TOUCH&&touchPlay&&game.mode==='live';if(on!==T_.shown){T_.shown=on;document.body.classList.toggle('tplay',on);tReset()}}
-function lookBy(dx,dy){if(P.dead)return;const k=.0048*cfg.sens*(camera.fov/cfg.fov);P.yaw-=dx*k;P.pitch=clamp(P.pitch-dy*k*(cfg.invert?-1:1),-1.5,1.5);mouseDX+=dx;mouseDY+=dy}
+function touchSync(){const on=TOUCH&&touchPlay&&game.mode==='live';if(on!==T_.shown){T_.shown=on;document.body.classList.toggle('tplay',on);tReset();if(on)placeButtons()}
+  if(on&&T_.wcur!==cur){T_.wcur=cur;for(let i=0;i<3;i++){const e=T_.els['w'+i];if(e)e.classList.toggle('cur',i===cur)}}}
+function lookBy(dx,dy){if(P.dead)return;const k=.0048*cfg.sens*(camera.fov/cfg.fov)*(scoped?clamp(+cfg.tads||1,.3,2):1);P.yaw-=dx*k;P.pitch=clamp(P.pitch-dy*k*(cfg.invert?-1:1),-1.5,1.5);mouseDX+=dx;mouseDY+=dy}
 function nextWeapon(){for(let j=1;j<=W.length;j++){const i=(cur+j)%W.length,w=W[i];if(!w.throwK||inv[w.id].count>0){switchTo(i);return}}}
-function quickNade(){const i=W.findIndex(w=>w.id==='frag');if(i<0||P.dead)return;if(inv.frag.count<=0){toast('No frags left');return}if(cur!==i){quickBack=cur;switchTo(i)}firing=true}
+function quickNade(id='frag'){const i=W.findIndex(w=>w.id===id);if(i<0||P.dead)return;if(inv[id].count<=0){toast(id==='frag'?'No frags left':'No smoke left');return}if(cur!==i){if(!W[cur].throwK)quickBack=cur;switchTo(i)}firing=true}
+const fireHeld=()=>{for(const[,b]of T_.btn)if(b.k==='fire'||b.k==='lfire')return true;return false};
 function tPress(k,el,t){
   T_.btn.set(t.identifier,{k,el});el.classList.add('on');
-  if(k==='fire'){firing=true;T_.look.set(t.identifier,{x:t.clientX,y:t.clientY})}
+  if(k==='fire'||k==='lfire'){firing=true;T_.look.set(t.identifier,{x:t.clientX,y:t.clientY})}
+  else if(k[0]==='w'&&k.length===2){quickBack=null;switchTo(+k[1])}
   else if(k==='aim'){if(!scoped){if((W[cur].scope||W[cur].id==='carbine')&&!reloadUntil)scoped=true;T_.aimTap=false}else{T_.aimTap=true;T_.aimT=NOW;T_.breath=true}}
   else if(k==='jump'){if(P.stance>0)setStance(0);else if(P.onGround&&!P.dead)P.vel.y=8.2}
   else if(k==='crouch')setStance(P.stance===1?0:1);
   else if(k==='prone')setStance(P.stance===2?0:2);
   else if(k==='reload')startReload();
   else if(k==='swap')nextWeapon();
-  else if(k==='nade')quickNade();
+  else if(k==='nade')quickNade('frag');
+  else if(k==='smoke')quickNade('smoke');
   else if(k==='score')keys.Tab=true;
   else if(k==='pause'){touchPlay=false;syncPause()}}
 function tStart(e){e.preventDefault();if(!inputActive())return;
@@ -1220,7 +1261,7 @@ function tEnd(e){e.preventDefault();
     if(T_.stick&&t.identifier===T_.stick.id){T_.stick=null;T_.mx=T_.my=0;T_.sprint=false;stickRest()}
     T_.look.delete(t.identifier);
     const b=T_.btn.get(t.identifier);if(b){T_.btn.delete(t.identifier);b.el.classList.remove('on');
-      if(b.k==='fire')firing=false;else if(b.k==='score')keys.Tab=false;
+      if(b.k==='fire'||b.k==='lfire')firing=fireHeld();else if(b.k==='score')keys.Tab=false;
       else if(b.k==='aim'){T_.breath=false;if(T_.aimTap&&NOW-T_.aimT<.3)scoped=false}}}}
 addEventListener('keydown',e=>{
   if(binding){e.preventDefault();if(e.code!=='Escape'&&!bindKey(binding,e.code)){toast(keyName(e.code)+' is kept for the game');return}binding=null;renderKB();return}
@@ -1308,13 +1349,25 @@ $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click
 /* settings wiring */
 for(const k of['low','medium','high']){const b=btn(GFX[k].label,'chip',()=>{cfg.gfx=k;saveCfg();applyGfx();syncSettings()});b.dataset.k=k;$('gfxRow').append(b)}
 $('sSens').addEventListener('input',e=>{cfg.sens=clamp(+e.target.value,.2,3);saveCfg();$('oSens').textContent=cfg.sens.toFixed(2)});
+$('sTads').addEventListener('input',e=>{cfg.tads=clamp(+e.target.value,.3,2);saveCfg();$('oTads').textContent=cfg.tads.toFixed(2)});
+$('sTbs').addEventListener('input',e=>{cfg.tbs=clamp(+e.target.value,.9,1.3);saveCfg();$('oTbs').textContent=Math.round(cfg.tbs*100)+'%';placeButtons()});
+$('sLfire').addEventListener('change',e=>{cfg.lfire=e.target.checked;saveCfg();placeButtons()});
+$('touchReset').addEventListener('click',()=>{cfg.sens=CFG0.sens;cfg.tads=1;cfg.tbs=1;cfg.lfire=true;saveCfg();placeButtons();syncSettings()});
 $('sFov').addEventListener('input',e=>{cfg.fov=clamp(Math.round(+e.target.value),60,100);saveCfg();$('oFov').textContent=cfg.fov+'°'});
 $('sInv').addEventListener('change',e=>{cfg.invert=e.target.checked;saveCfg()});
 $('sVol').addEventListener('input',e=>{cfg.vol=clamp(+e.target.value,0,1);saveCfg();$('oVol').textContent=Math.round(cfg.vol*100)+'%';if(master)master.gain.value=cfg.vol});
 $('sDyn').addEventListener('change',e=>{cfg.dynres=e.target.checked;saveCfg();drs.s=1;drsApply()});
 $('sPerf').addEventListener('change',e=>{cfg.perf=e.target.checked;saveCfg();$('perf').style.display=cfg.perf?'block':'none'});
 const fsEl=document.documentElement,fsReq=fsEl.requestFullscreen||fsEl.webkitRequestFullscreen,fsExit=document.exitFullscreen||document.webkitExitFullscreen;
-if(!fsReq)$('fsBox').style.display='none';
+if(!fsReq){if(TOUCH&&IOS&&!STANDALONE){$('fsBtn').style.display='none';$('fsTip').classList.add('on')}else $('fsBox').style.display='none'}
+/* phones: go full screen on the first tap where the browser allows it; on iPhone explain the home screen icon */
+if(TOUCH){const fsNow=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  const syncFull=()=>{$('fullRow').classList.toggle('on',!!fsReq&&!fsNow()&&!STANDALONE)};syncFull();
+  for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,syncFull);
+  if(IOS&&!fsReq&&!STANDALONE)$('iosTip').classList.add('on');
+  $('fullGo').addEventListener('click',()=>{initAudio();goFull()});
+  if(fsReq&&!STANDALONE){const first=e=>{const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='SELECT')return;removeEventListener('touchend',first,true);if(!fsNow())goFull()};addEventListener('touchend',first,true)}
+  placeButtons()}
 $('fsBtn').addEventListener('click',()=>{try{const r=document.fullscreenElement||document.webkitFullscreenElement?fsExit.call(document):fsReq.call(fsEl);if(r&&r.catch)r.catch(()=>toast('Full screen was refused by the browser'))}catch(e){toast('Full screen was refused by the browser')}});
 for(const ev of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(setOpen())syncSettings()});
 $('kbReset').addEventListener('click',()=>{Object.assign(KB,KB0);store.set('keys',{});binding=null;renderKB();renderKeysHelp()});
@@ -1658,7 +1711,7 @@ function playerUpdate(dt){
 requestAnimationFrame(frame);
 
 // test hooks (harmless): lets an automated check read state
-window.__vl={scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los,TOUCH,TB,T_,get touchPlay(){return touchPlay},get firing(){return firing},nextWeapon,stickRest};
+window.__vl={placeButtons,IOS,STANDALONE,quickNade,scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los,TOUCH,TB,T_,get touchPlay(){return touchPlay},get firing(){return firing},nextWeapon,stickRest};
 }
 </script>
 </body>

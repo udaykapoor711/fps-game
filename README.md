@@ -10,7 +10,7 @@ Open the site, pick a name, then:
 
 Controls: WASD move, mouse aim, left click fire, right click scope, Space jump, C crouch, Z prone, R reload, 1 to 5 or wheel or Q to switch weapons, Tab scoreboard.
 
-On a phone or tablet: hold it sideways (landscape). Left thumb moves, right thumb looks, and buttons on the right fire, aim, reload, jump, crouch, go prone, switch weapon and throw a frag. Details in [docs/TESTING.md](docs/TESTING.md).
+On a phone or tablet: hold it sideways (landscape). The first tap goes full screen where the browser allows it; on iPhone, use Share, then Add to Home Screen, for a full screen app. A floating stick under the left thumb moves you, dragging on the right looks, a big Fire button sits under the right thumb with a second one on the left, Aim, Jump, Crouch, Prone, Reload, Frag and Smoke are arranged around the right thumb, and weapon tabs run along the bottom. Look speed, look speed when aiming, button size and the left Fire button can be changed in Settings. Details in [docs/TESTING.md](docs/TESTING.md).
 
 ## How multiplayer works
 Rooms are peer-to-peer over WebRTC using PeerJS and its free public broker. The room creator's browser hosts the match, so the creator must keep their tab open. Some strict networks block peer-to-peer connections.

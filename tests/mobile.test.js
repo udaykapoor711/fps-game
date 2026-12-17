@@ -15,10 +15,10 @@ class MockPeer{constructor(id){if(typeof id!=='string')id=null;this.id=id||'p'+M
   connect(target){const a=new MockConn(),b=new MockConn();a.other=b;b.other=a;b.peer=this.id;a.peer=target;this.cs.push(a);
     setTimeout(()=>{const t=broker.get(target);if(!t){this._e('error',{type:'peer-unavailable'});return}t.cs.push(b);t._e('connection',b);setTimeout(()=>{a.open=b.open=true;a._e('open');b._e('open')},5)},5);return a}
   destroy(){if(broker.get(this.id)===this)broker.delete(this.id);this.cs.forEach(c=>c.close())}reconnect(){}}
-async function open(label,url='https://example.test/'){
+async function open(label,url='https://example.test/',ios=false){
   const errs=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errs.push(label+' jsdomError '+(e.stack||e.message)));vc.on('error',e=>errs.push(label+' console.error '+e));
   const dom=new JSDOM(html,{runScripts:'dangerously',resources:new L(),pretendToBeVisual:true,virtualConsole:vc,url,beforeParse(w){
-    w.HTMLCanvasElement.prototype.requestPointerLock=function(){w.__pl=(w.__pl||0)+1};w.Element.prototype.requestFullscreen=function(){w.__fs=(w.__fs||0)+1;return Promise.resolve()};
+    w.HTMLCanvasElement.prototype.requestPointerLock=function(){w.__pl=(w.__pl||0)+1};if(ios){Object.defineProperty(w.navigator,'userAgent',{value:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',configurable:true});w.Element.prototype.requestFullscreen=undefined}else w.Element.prototype.requestFullscreen=function(){w.__fs=(w.__fs||0)+1;return Promise.resolve()};
     Object.defineProperty(w.screen,'orientation',{value:{lock(o){w.__or=o;return Promise.resolve()}},configurable:true});
     const ctx=new Proxy({},{get:(t,k)=>k==='createRadialGradient'||k==='createLinearGradient'?()=>({addColorStop(){}}):k==='measureText'?()=>({width:60}):k==='canvas'?{width:256,height:256}:()=>{} ,set:()=>true});
     const dots=w.__dots=[];
@@ -52,13 +52,16 @@ const touch=(p,type,el,id,x,y)=>{const ev=new p.w.Event(type,{bubbles:true,cance
   check(v.cfg.gfx==='low','phones start on Low graphics');
   check($(D,'pauseH').textContent==='Tap to play'&&$(D,'keysHelp').textContent.includes('Left thumb'),'menus talk about thumbs and taps, not keys');
   check(/Phone detected/.test($(D,'needs').textContent)&&/landscape/.test($(D,'needs').textContent),'the start menu tells a phone player to play in landscape mode');
-  check(L.querySelectorAll('[data-t]').length===10,'ten touch buttons: fire, aim, reload, jump, crouch, prone, frag, switch, pause, score');
-  // tap outside a match does nothing
-  touch(D,'touchstart',L,9,600,150);touch(D,'touchmove',L,9,700,150);touch(D,'touchend',L,9,700,150);
+  check(L.querySelectorAll('[data-t]').length===14,'fourteen touch controls: two fire buttons, aim, reload, jump, crouch, prone, frag, smoke, pause, score and three weapon tabs');
+  check($(D,'fullRow').classList.contains('on')&&!$(D,'iosTip').classList.contains('on'),'on a phone whose browser can go full screen, the menu offers Play full screen');
+  // tap outside a match does nothing to the game, but the first tap asks for full screen
+  touch(D,'touchstart',L,9,600,150);touch(D,'touchmove',L,9,700,150);touch(D,'touchend',L,9,700,150);await sleep(20);
+  check(D.w.__fs===1&&D.w.__or==='landscape','the first tap anywhere goes full screen and holds landscape');
+  const fy=v.P.yaw;touch(D,'touchend',L,9,700,150);check(D.w.__fs===1&&v.P.yaw===fy,'later taps on the menu do not ask again or move the view');
   $(D,'soloBtn').click();await sleep(1200);
   v.P.inv=1e12;v.bots.forEach(b=>{b.dead=true;b.respawnAt=1e12;b.av.group.visible=false});
   check(!D.w.__pl,'no mouse capture is asked for on a phone');
-  check(D.w.__fs===1&&D.w.__or==='landscape','starting a match goes full screen and holds landscape');
+  check(D.w.__fs===2&&D.w.__or==='landscape','starting a match asks for full screen again and holds landscape');
   check(v.touchPlay&&D.d.body.classList.contains('tplay')&&!$(D,'pause').classList.contains('on'),'the touch controls show and the game takes input');
   // move stick
   const fwd=()=>({x:-Math.sin(v.P.yaw),z:-Math.cos(v.P.yaw)});
@@ -91,10 +94,23 @@ const touch=(p,type,el,id,x,y)=>{const ev=new p.w.Event(type,{bubbles:true,cance
   check(s1===1&&s2===2&&s3===0&&vy>0,'Crouch, Prone and Jump work (stand up first, then jump)');
   await sleep(900);
   v.inv.carbine.ammo=5;await press('reload',9);check(v.reloadUntil>0,'Reload starts a reload');await sleep(2600);
-  await press('swap',10);const c1=v.cur;await press('swap',10);const c2=v.cur;
-  check(c1===1&&c2===2,'Switch steps through the weapons');
+  await press('w1',10);await sleep(60);const c1=v.cur,t1=btn('w1').classList.contains('cur');await press('w2',10);await sleep(60);const c2=v.cur,t2=btn('w2').classList.contains('cur')&&!btn('w1').classList.contains('cur');
+  check(c1===1&&c2===2&&t1&&t2,'the weapon tabs along the bottom switch weapons and light up the one in hand');
   v.switchTo(0);await sleep(450);const fr=v.inv.frag.count;await press('nade',11);await sleep(900);const fr2=v.inv.frag.count;await sleep(900);
   check(fr2===fr-1&&v.cur===0,'Frag throws a grenade and goes back to the rifle');
+  const sm=v.inv.smoke.count;await press('smoke',11);await sleep(900);const sm2=v.inv.smoke.count;await sleep(900);
+  check(sm2===sm-1&&v.cur===0,'Smoke throws a smoke canister and goes back to the rifle');
+  // the left fire button, alone and together with the right one
+  v.inv.carbine.ammo=30;const la=v.inv.carbine.ammo;touch(D,'touchstart',btn('lfire'),16,60,220);await sleep(300);const lf=v.firing&&v.inv.carbine.ammo<la;
+  touch(D,'touchstart',btn('fire'),17,780,280);touch(D,'touchend',btn('lfire'),16,60,220);const still=v.firing;touch(D,'touchend',btn('fire'),17,780,280);
+  check(lf&&still&&!v.firing,'the left Fire button shoots too, and firing stops only when both thumbs lift');
+  const ly=v.P.yaw;touch(D,'touchstart',btn('lfire'),18,60,220);touch(D,'touchmove',btn('lfire'),18,90,220);touch(D,'touchend',btn('lfire'),18,90,220);
+  check(v.P.yaw<ly,'dragging the left Fire button aims as well');
+  // aiming look speed
+  v.P.pitch=0;v.cfg.tads=.5;v.switchTo(0);await sleep(450);touch(D,'touchstart',btn('aim'),19,700,330);touch(D,'touchend',btn('aim'),19,700,330);await sleep(50);
+  const ya=v.P.yaw,fr0=v.camera.fov/v.cfg.fov;touch(D,'touchstart',L,20,600,150);touch(D,'touchmove',L,20,700,150);touch(D,'touchend',L,20,700,150);const turned=ya-v.P.yaw;
+  touch(D,'touchstart',btn('aim'),19,700,330);touch(D,'touchend',btn('aim'),19,700,330);v.cfg.tads=1;
+  check(Math.abs(turned-100*.0048*v.cfg.sens*.5*fr0)<.03,'the look speed when aiming setting slows turning while aimed ('+turned.toFixed(3)+' rad)');
   // scoreboard
   touch(D,'touchstart',btn('score'),12,600,20);await sleep(80);const bd=$(D,'board').style.display;touch(D,'touchend',btn('score'),12,600,20);await sleep(80);
   check(bd==='block'&&$(D,'board').style.display==='none','holding Score shows the scoreboard');
@@ -113,16 +129,36 @@ const touch=(p,type,el,id,x,y)=>{const ev=new p.w.Event(type,{bubbles:true,cance
   check(/@media\(orientation:portrait\)\{body\.touch #rotate\{display:flex\}\}/.test(css)&&/Phone detected/.test($(D,'rotate').textContent)&&/landscape mode/.test($(D,'rotate').textContent),'upright, a message says a phone was detected and asks to turn it to landscape mode');
   $(D,'pause').click();await sleep(50);check(!v.touchPlay,'tapping while upright does not start play');
   view(D,844,390);$(D,'pause').click();await sleep(50);check(v.touchPlay,'turned sideways again, a tap resumes');
-  // layout arithmetic for common landscape sizes (not rendered: jsdom has no layout)
-  const bad=[];
-  for(const[Wd,Ht]of[[568,320],[640,360],[667,375],[740,360],[844,390],[915,412],[1024,768],[1180,820]]){
-    const c=v.TB.map(b=>{const w=b.s+(b.sq?8:0),h=b.sq?40:b.s,x=Wd-b.r-w,y=b.t!=null?b.t:Ht-b.b-h;return{k:b.k,x,y,w,h}});
-    for(const b of c){if(b.x<0||b.y<0||b.x+b.w>Wd||b.y+b.h>Ht)bad.push(Wd+'x'+Ht+' '+b.k+' off screen');
-      if(b.k!=='pause'&&b.k!=='score'){if(b.y<100)bad.push(Wd+'x'+Ht+' '+b.k+' reaches the top bar');if(b.x<Wd*.42)bad.push(Wd+'x'+Ht+' '+b.k+' in the move area')}
-      else if(b.x<Wd/2+70)bad.push(Wd+'x'+Ht+' '+b.k+' under the clock')}
-    for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){const a=c[i],b=c[j];const sep=!(a.x+a.w+4<=b.x||b.x+b.w+4<=a.x||a.y+a.h+4<=b.y||b.y+b.h+4<=a.y);
-      if(sep){const d=Math.hypot(a.x+a.w/2-b.x-b.w/2,a.y+a.h/2-b.y-b.h/2);if(d<(a.w+b.w)/2+4)bad.push(Wd+'x'+Ht+' '+a.k+' touches '+b.k)}}}
-  check(!bad.length,'buttons fit and do not overlap from 568x320 up to tablet size ('+(bad.slice(0,3).join('; ')||'8 sizes')+')');
+  // layout for common landscape sizes and both ends of the button size setting (positions as placed; jsdom does not render)
+  const bad=[],round=k=>!/^(pause|score|w\d)$/.test(k);let sizes=0;
+  for(const tbs of[.9,1,1.3])for(const[Wd,Ht]of[[568,320],[640,360],[667,375],[740,360],[780,360],[844,390],[915,412],[932,430],[1024,768],[1180,820]]){
+    v.cfg.tbs=tbs;view(D,Wd,Ht);sizes++;const R=v.T_.rects,c=Object.keys(R).map(k=>Object.assign({k},R[k])),tag=Wd+'x'+Ht+'@'+tbs+' ';
+    if(c.length!==14)bad.push(tag+c.length+' controls placed');
+    for(const b of c){if(b.x<0||b.y<0||b.x+b.w>Wd||b.y+b.h>Ht)bad.push(tag+b.k+' off screen');
+      if(b.k==='pause'||b.k==='score'){if(b.x<Wd/2+70)bad.push(tag+b.k+' under the clock')}
+      else if(/^w\d$/.test(b.k)){if(b.x<144)bad.push(tag+b.k+' on the stick');if(b.w<40||b.h<30)bad.push(tag+b.k+' too small')}
+      else if(b.k==='lfire'){if(b.y<100)bad.push(tag+'left fire reaches the top bar');if(b.x+b.w>Wd*.3)bad.push(tag+'left fire too far in')}
+      else{if(b.y<100)bad.push(tag+b.k+' reaches the top bar');if(b.x<Wd*.42)bad.push(tag+b.k+' in the move area');if(b.w<36)bad.push(tag+b.k+' too small')}}
+    for(let i=0;i<c.length;i++)for(let j=i+1;j<c.length;j++){const a=c[i],b=c[j];const near=!(a.x+a.w+4<=b.x||b.x+b.w+4<=a.x||a.y+a.h+4<=b.y||b.y+b.h+4<=a.y);
+      if(near){if(round(a.k)&&round(b.k)){const d=Math.hypot(a.x+a.w/2-b.x-b.w/2,a.y+a.h/2-b.y-b.h/2);if(d<(a.w+b.w)/2+4)bad.push(tag+a.k+' touches '+b.k)}else bad.push(tag+a.k+' touches '+b.k)}}}
+  v.cfg.tbs=1;view(D,844,390);
+  check(!bad.length,'controls fit and do not overlap from 568x320 up to tablet size, at small, normal and large button size ('+(bad.slice(0,3).join('; ')||sizes+' layouts')+')');
+  // settings: button size, left fire, reset
+  const s1x=v.T_.sc;$(D,'sTbs').value='1.3';$(D,'sTbs').dispatchEvent(new D.w.Event('input'));const s2x=v.T_.sc;
+  $(D,'sLfire').checked=false;$(D,'sLfire').dispatchEvent(new D.w.Event('change'));const hid=btn('lfire').style.display==='none';
+  $(D,'touchReset').click();
+  check(s2x>s1x&&hid&&v.cfg.tbs===1&&v.cfg.lfire&&btn('lfire').style.display!=='none','Button size makes the buttons bigger, the left Fire button can be turned off, and Reset puts both back');
+  check(/body\.touch input\{-webkit-user-select:text;user-select:text\}/.test(css),'names and room codes can be typed on iPhone (text inputs stay selectable)');
+  check(/rel="manifest" href="manifest.webmanifest"/.test(D.d.documentElement.innerHTML)&&/apple-touch-icon/.test(D.d.documentElement.innerHTML),'the page links its app manifest and home screen icon');
+  const man=JSON.parse(fs.readFileSync(__dirname+'/../manifest.webmanifest','utf8'));
+  check(man.display==='fullscreen'&&man.orientation==='landscape'&&man.icons.every(i=>fs.existsSync(__dirname+'/../'+i.src)),'the manifest opens full screen in landscape and its icons exist');
   check(D.errs.length===0,'no script errors ('+D.errs.slice(0,2).join(' | ')+')');
+  // iPhone Safari: no full screen API, so the menu explains the home screen icon and play still starts
+  const I=await open('I','https://example.test/?touch=1',true);view(I,844,390);const iv=I.w.__vl;
+  check(iv.IOS&&$(I,'iosTip').classList.contains('on')&&!$(I,'fullRow').classList.contains('on')&&/Add to Home Screen/.test($(I,'iosTip').textContent),'on iPhone the menu explains how to get full screen with Add to Home Screen');
+  check($(I,'fsTip').classList.contains('on')&&$(I,'fsBtn').style.display==='none','iPhone settings show the same tip in place of a Full screen button that would not work');
+  touch(I,'touchend',$(I,'touch'),1,500,200);$(I,'soloBtn').click();await sleep(1200);
+  check(iv.touchPlay&&I.d.body.classList.contains('tplay')&&!I.w.__fs,'on iPhone a match starts and the controls work without full screen');
+  check(I.errs.length===0,'no script errors on iPhone ('+I.errs.slice(0,2).join(' | ')+')');
   console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);
 })();
