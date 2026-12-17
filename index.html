@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Voidline arena</title>
 <meta name="description" content="Voidline is a sci-fi first-person shooter that runs in the browser. Players create a room, share its code with friends, and fight timed matches on the open deck of an orbital station with platforms, cargo cover and thruster pads, using a pulse rifle, a scoped rail sniper, an energy blade, frag and smoke grenades. Crouch, go prone, jump onto obstacles; a scoreboard tracks kills, deaths and assists. Practice mode pits you against training drones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -111,7 +112,40 @@ tr.me td{color:var(--lime)}
 #pause h2{font-size:34px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 @media(max-width:600px){.screen{background:rgba(4,5,7,.9)}#slots div{min-width:44px;padding:4px}#slots span{display:none}}
-@media(prefers-reduced-motion:reduce){#feed div,#banner,#vign,#hpfill{transition:none}}
+/* phones and tablets: touch controls, landscape only */
+body.touch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#touch{position:fixed;inset:0;display:none;z-index:4;touch-action:none;-webkit-touch-callout:none}
+body.tplay #touch{display:block}
+.tb{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(12,14,18,.42);border:1.5px solid rgba(255,255,255,.34);color:rgba(255,255,255,.92);font:600 14px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 1px 2px #000}
+.tb.sq{border-radius:8px;font-size:13px}
+.tb.on{background:rgba(255,255,255,.3);border-color:#fff}
+.tb.fire{background:rgba(226,84,63,.32);border-color:rgba(226,84,63,.8);font-size:17px}
+#tstick{position:absolute;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(12,14,18,.25);opacity:.45;pointer-events:none}
+#tstick.on{opacity:.9}
+#tknob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.6)}
+#rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#050608;text-align:center;padding:24px;font:600 22px/1.3 'Barlow Condensed',sans-serif}
+#rotate svg{width:64px;height:64px;color:#e9ecef;animation:rot 2.4s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media(orientation:portrait){body.touch #rotate{display:flex}}
+body.touch #mini{width:88px;height:88px;top:10px;left:calc(10px + var(--sl))}
+body.touch #hpbox{left:calc(108px + var(--sl));top:10px;bottom:auto;width:130px}
+body.touch #hpnum{font-size:24px}body.touch #hpbar{height:7px;margin-top:4px}body.touch #stance{font-size:12px;margin-top:2px}
+body.touch #netst{top:104px;left:calc(10px + var(--sl));font-size:12px}
+body.touch #feed{top:126px;left:calc(10px + var(--sl));right:auto;align-items:flex-start;font-size:12px;max-width:40vw}
+body.touch #feed div:nth-child(n+4){display:none}
+body.touch #clock{font-size:20px;top:6px;padding:0 12px}
+body.touch #teamsc{top:40px;font-size:15px}
+body.touch #ammo{right:calc(12px + var(--sr));top:56px;bottom:auto}
+body.touch #ammoNum{font-size:24px}body.touch #wname{font-size:12px}
+body.touch #slots{display:none}
+body.touch #perf{bottom:4px;font-size:10px}
+body.touch #banner{font-size:20px;top:26%}
+body.touch #toast{bottom:12px}
+body.touch #dead{font-size:16px}body.touch #dead b{font-size:30px}
+body.touch #board{max-height:86vh;overflow:auto;padding:10px}
+body.touch .kbBox{display:none}
+@media(max-height:500px) and (orientation:landscape){.screen{padding:10px clamp(12px,4vw,40px);align-items:flex-start}h1{font-size:40px}h2{font-size:22px}.sub{margin:4px 0 10px}.box{padding:10px;margin-top:8px}label{margin:6px 0 2px}button,input{min-height:40px}.code{font-size:32px}#pause h2{font-size:26px}}
+@media(prefers-reduced-motion:reduce){#rotate svg{animation:none}#feed div,#banner,#vign,#hpfill{transition:none}}
 </style>
 </head>
 <body>
@@ -138,7 +172,9 @@ tr.me td{color:var(--lime)}
   <div id="board"><h2 id="boardTitle">Scoreboard</h2><table><thead><tr><th>Pilot</th><th class="n">Kills</th><th class="n">Deaths</th><th class="n">Assists</th></tr></thead><tbody id="boardBody"></tbody></table></div>
 </div>
 
-<div id="pause"><div><h2>Click to enter the arena</h2><p class="sub">Esc frees the mouse · Tab shows the scoreboard</p><div class="row"><button id="pauseSet">Settings</button><button id="pauseLeave">Leave match</button></div></div></div>
+<div id="touch" aria-hidden="true"><div id="tstick"><div id="tknob"></div></div></div>
+<div id="rotate" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><div>Phone detected</div><div>Turn your phone sideways to landscape mode to play</div><div class="note" style="font:14px/1.4 Inter,sans-serif">If the screen does not turn, switch off rotation lock.</div></div>
+<div id="pause"><div><h2 id="pauseH">Click to enter the arena</h2><p class="sub" id="pauseSub">Esc frees the mouse · Tab shows the scoreboard</p><div class="row"><button id="pauseSet">Settings</button><button id="pauseLeave">Leave match</button></div></div></div>
 
 <section class="screen on" id="menu">
   <div class="card">
@@ -164,7 +200,7 @@ tr.me td{color:var(--lime)}
     </div>
     <div class="keys" id="keysHelp"></div>
     <div class="row" style="margin-top:12px"><button id="menuSet">Settings</button></div>
-    <p class="note">Needs a keyboard and mouse.</p>
+    <p class="note" id="needs">Needs a keyboard and mouse, or a phone or tablet held sideways.</p>
   </div>
 </section>
 
@@ -204,7 +240,7 @@ tr.me td{color:var(--lime)}
 <div id="setPanel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="card">
     <div class="row" style="justify-content:space-between"><h2 id="setTitle">Settings</h2><button id="setClose">Done</button></div>
-    <div class="box"><h2>Mouse</h2><div class="set">
+    <div class="box"><h2 id="lookH">Mouse</h2><div class="set">
       <span>Sensitivity</span><input type="range" id="sSens" min="0.2" max="3" step="0.05" aria-label="Mouse sensitivity"><output id="oSens"></output>
       <span>Field of view</span><input type="range" id="sFov" min="60" max="100" step="1" aria-label="Field of view"><output id="oFov"></output>
       <span>Invert vertical</span><input type="checkbox" id="sInv" aria-label="Invert vertical mouse"><span></span>
@@ -219,7 +255,7 @@ tr.me td{color:var(--lime)}
       <span>Volume</span><input type="range" id="sVol" min="0" max="1" step="0.05" aria-label="Volume"><output id="oVol"></output>
     </div></div>
     <div class="box" id="fsBox"><h2>Display</h2><div class="row"><button id="fsBtn">Full screen</button></div></div>
-    <div class="box"><h2>Controls</h2><p class="note" style="margin:0 0 10px">Click a key, then press the new one. Esc cancels.</p><div class="kb" id="kbList"></div>
+    <div class="box kbBox"><h2>Controls</h2><p class="note" style="margin:0 0 10px">Click a key, then press the new one. Esc cancels.</p><div class="kb" id="kbList"></div>
       <div class="row" style="margin-top:12px"><button id="kbReset">Reset controls</button><button id="allReset">Reset all settings</button></div></div>
   </div>
 </div>
@@ -230,6 +266,8 @@ tr.me td{color:var(--lime)}
 <script>
 {
 const $=id=>document.getElementById(id);
+const TOUCH=(()=>{const q=/[?&]touch=([01])/.exec(location.search);if(q)return q[1]==='1';return !!(window.matchMedia&&matchMedia('(hover: none) and (pointer: coarse)').matches)})();
+if(TOUCH)document.body.classList.add('touch');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const num=(v,d=0)=>typeof v==='number'&&isFinite(v)?v:d;
 const r2=v=>Math.round(v*100)/100;
@@ -250,7 +288,7 @@ let myColor=clamp(num(store.get('color',Math.floor(Math.random()*8))),0,7)|0;
 const cleanName=s=>String(s||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Pilot';
 
 /* ---------- renderer ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:!TOUCH,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -718,7 +756,7 @@ const inv={};
 function resetInv(){for(const w of W)inv[w.id]={ammo:w.mag||0,res:w.reserve||0,count:w.count||0}}
 resetInv();
 let cur=0,prevW=0,nextFire=0,reloadUntil=0,swapUntil=0,scoped=false,firing=false,kickT=0,swingT=9,throwT=9;
-const CFG0={sens:1,fov:75,invert:false,vol:.8,gfx:'medium',perf:false,dynres:true};const cfg=Object.assign({},CFG0,store.get('cfg',{}));
+const CFG0={sens:1,fov:75,invert:false,vol:.8,gfx:TOUCH?'low':'medium',perf:false,dynres:true};const cfg=Object.assign({},CFG0,store.get('cfg',{}));
 // feel state: view recoil, viewmodel spring, sway, aim-down-sights, breath, sprint, landing
 const RC={p:0,y:0};let vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,swayY=0,mouseDX=0,mouseDY=0,breath=1,breathOut=false,landDip=0,camBob=0,stepPh=0,reloadStage=0;
 const ADS={carbine:[0,-.0885,-.3],rail:[0,-.1,-.28]};
@@ -820,7 +858,7 @@ function weaponUpdate(dt){
   if(reloadUntil&&NOW>=reloadUntil){const need=w.mag-s.ammo,take=Math.min(need,s.res);s.ammo+=take;s.res-=take;reloadUntil=0}
   if(firing&&!P.dead&&NOW>=nextFire&&NOW>=swapUntil&&!reloadUntil&&sprintT<.3&&inputActive()){
     if(w.melee){melee(w);nextFire=NOW+w.rate}
-    else if(w.throwK){if(s.count>0){s.count--;throwNade(w.throwK);nextFire=NOW+.8;if(s.count===0)setTimeout(()=>{if(W[cur]===w)switchTo(0)},650)}firing=false}
+    else if(w.throwK){if(s.count>0){s.count--;throwNade(w.throwK);nextFire=NOW+.8;if(quickBack!=null){const qb=quickBack;quickBack=null;setTimeout(()=>{if(W[cur]===w)switchTo(qb)},500)}else if(s.count===0)setTimeout(()=>{if(W[cur]===w)switchTo(0)},650)}firing=false}
     else if(s.ammo>0){s.ammo--;fireGun(w);nextFire=NOW+w.rate;if(!w.auto)firing=false;if(s.ammo===0)setTimeout(startReload,250)}
     else{sfx('empty');startReload();firing=false}
   }
@@ -1032,7 +1070,7 @@ function hudUpdate(){
   setText('clock',fmtTime((game.endAt-Date.now())/1000));
   {const on=tdm(),e=$('teamsc');if(on){const t=teamTotals(),mine=teamMap[myPeer];setText('teamsc','');if(hudCache.tsc!==t.join()+mine){hudCache.tsc=t.join()+mine;e.textContent='';const a=document.createElement('b');a.className='t0';a.textContent=(mine===0?'You · ':'')+'Blue '+t[0];const b=document.createElement('b');b.className='t1';b.textContent=(mine===1?'You · ':'')+'Orange '+t[1];e.append(a,b)}}if(e.style.display!==(on?'flex':'none'))e.style.display=on?'flex':'none'}
   if(P.dead)setText('deadT',String(Math.max(0,Math.ceil(P.respawnAt-NOW))));
-  $('scope').style.display=adsT>.92&&w.id==='rail'&&!P.dead?'block':'none';setText('scopeHint',breathOut?'Out of breath':keys[KB.sprint]?'Holding breath':'Hold '+keyName(KB.sprint)+' to steady');$('cross').style.opacity=adsT>.4||sprintT>.5?0:1;
+  $('scope').style.display=adsT>.92&&w.id==='rail'&&!P.dead?'block':'none';setText('scopeHint',breathOut?'Out of breath':keys[KB.sprint]||T_.breath?'Holding breath':TOUCH?'Hold Aim to steady':'Hold '+keyName(KB.sprint)+' to steady');$('cross').style.opacity=adsT>.4||sprintT>.5?0:1;
   let sm=0;const cp=camera.position;for(const k of smokes)if(k.rad>1){const d=k.pos.distanceTo(cp);if(d<k.rad)sm=Math.max(sm,.92*(1-d/k.rad)+.25)}
   $('smokeov').style.opacity=Math.min(.95,sm);
   const showBoard=keys.Tab&&game.mode==='live';$('board').style.display=showBoard?'block':'none';
@@ -1095,6 +1133,7 @@ function bindKey(action,code){if(KB_RESERVED.test(code))return false;const other
 function renderKB(){const el=$('kbList');el.textContent='';for(const a of Object.keys(KB0)){const l=document.createElement('span');l.textContent=KB_LABEL[a];
   const b=btn(binding===a?'Press a key':keyName(KB[a]),binding===a?'wait':'',()=>{binding=binding===a?null:a;renderKB()});b.setAttribute('aria-label',KB_LABEL[a]+': '+keyName(KB[a]));el.append(l,b)}}
 function renderKeysHelp(){const el=$('keysHelp');el.textContent='';const n=keyName;
+  if(TOUCH){for(const[k,v]of[['Left thumb','Move · push fully forward to sprint'],['Right thumb','Look · drag the Fire button to aim while shooting'],['Aim','Tap to aim down sights, tap again to stop · hold with the sniper to steady'],['Buttons','Jump, crouch, prone, reload, switch weapon, throw a frag'],['Score','Hold to see the scoreboard']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}return}
   for(const[k,v]of[[n(KB.fwd)+n(KB.left)+n(KB.back)+n(KB.right),'Move · '+n(KB.sprint)+' sprint'],[n(KB.jump),'Jump (land on crates and platforms)'],[n(KB.crouch)+' / '+n(KB.prone),'Crouch / lie prone (press again to stand)'],['Mouse','Aim and fire · right button aims down sights'],['1 to 5','Rifle, sniper, blade, frag, smoke · wheel or '+n(KB.swap)+' also switch'],[n(KB.reload)+' · Tab','Reload · scoreboard']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}}
 /* settings panel */
 function saveCfg(){store.set('cfg',cfg)}
@@ -1123,15 +1162,66 @@ function fillTable(tb){
 }
 
 /* ---------- input ---------- */
-const keys={};let locked=false,freeLook=false;
+const keys={};let locked=false,freeLook=false,touchPlay=false,quickBack=null;
 const KB=Object.assign({fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'KeyC',prone:'KeyZ',reload:'KeyR',sprint:'ShiftLeft',swap:'KeyQ'},store.get('keys',{}));
-const inputActive=()=>game.mode==='live'&&(locked||freeLook);
+const inputActive=()=>game.mode==='live'&&(locked||freeLook||touchPlay);
 function lock(){initAudio();try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>lockFailed())}catch(e){lockFailed()}}
 function lockFailed(){freeLook=true;$('pause').classList.remove('on');toast('Mouse capture is blocked here, so move the mouse to look')}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===canvas;if(locked)freeLook=false;syncPause()});
 document.addEventListener('pointerlockerror',lockFailed);
-function syncPause(){$('pause').classList.toggle('on',game.mode==='live'&&!locked&&!freeLook)}
-$('pause').addEventListener('click',lock);
+function syncPause(){$('pause').classList.toggle('on',game.mode==='live'&&!locked&&!freeLook&&!touchPlay);touchSync()}
+function engage(){if(!TOUCH){lock();return}initAudio();if(innerHeight>innerWidth){syncPause();return}touchPlay=true;syncPause();goFull()}
+function goFull(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen,inFs=document.fullscreenElement||document.webkitFullscreenElement;
+  const land=()=>{try{const o=screen.orientation;if(o&&o.lock){const r=o.lock('landscape');if(r&&r.catch)r.catch(()=>{})}}catch(e){}};
+  if(f&&!inFs){try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.then)r.then(land,()=>{});else land()}catch(e){}}else land()}
+$('pause').addEventListener('click',engage);
+/* touch controls: left thumb moves (push fully forward to sprint), right thumb looks, buttons on the right */
+const TB=[ // r and b are px from the right and bottom edges, s is the diameter
+  {k:'fire',label:'Fire',r:22,b:48,s:84},{k:'aim',label:'Aim',r:118,b:26,s:58},{k:'reload',label:'Reload',r:186,b:22,s:48},
+  {k:'jump',label:'Jump',r:30,b:146,s:54},{k:'crouch',label:'Crouch',r:112,b:96,s:48},{k:'prone',label:'Prone',r:170,b:90,s:48},
+  {k:'nade',label:'Frag',r:96,b:156,s:48},{k:'swap',label:'Switch',r:156,b:148,s:48},
+  {k:'pause',label:'II',r:10,t:8,s:44,sq:1},{k:'score',label:'Score',r:70,t:8,s:52,sq:1}];
+const T_={stick:null,look:new Map(),btn:new Map(),mx:0,my:0,sprint:false,breath:false,aimTap:false,aimT:0,shown:false};
+if(TOUCH){const L=$('touch');for(const b of TB){const e=document.createElement('div');e.className='tb'+(b.k==='fire'?' fire':'')+(b.sq?' sq':'');e.dataset.t=b.k;e.textContent=b.label;
+    Object.assign(e.style,{width:b.s+(b.sq?8:0)+'px',height:(b.sq?40:b.s)+'px',right:'calc('+b.r+'px + var(--sr))'},b.t!=null?{top:b.t+'px'}:{bottom:b.b+'px'});L.appendChild(e)}
+  $('pauseH').textContent='Tap to play';$('needs').textContent='Phone detected: play in landscape mode, holding your phone sideways. Starting a match goes full screen.';$('pauseSub').textContent='Left thumb moves, right thumb looks. Pause is at the top right.';$('lookH').textContent='Look';
+  addEventListener('resize',()=>{if(innerHeight>innerWidth&&touchPlay){touchPlay=false;syncPause()}});
+  L.addEventListener('touchstart',tStart,{passive:false});L.addEventListener('touchmove',tMove,{passive:false});L.addEventListener('touchend',tEnd,{passive:false});L.addEventListener('touchcancel',tEnd,{passive:false})}
+function stickRest(){const s=$('tstick');s.classList.remove('on');s.style.left='calc('+(30+50)+'px + var(--sl))';s.style.top=(innerHeight-20-50)+'px';$('tknob').style.transform=''}
+function tReset(){T_.stick=null;T_.look.clear();for(const[,x]of T_.btn)x.el.classList.remove('on');T_.btn.clear();T_.mx=T_.my=0;T_.sprint=T_.breath=false;keys.Tab=false;firing=false;if(TOUCH)stickRest()}
+function touchSync(){const on=TOUCH&&touchPlay&&game.mode==='live';if(on!==T_.shown){T_.shown=on;document.body.classList.toggle('tplay',on);tReset()}}
+function lookBy(dx,dy){if(P.dead)return;const k=.0048*cfg.sens*(camera.fov/cfg.fov);P.yaw-=dx*k;P.pitch=clamp(P.pitch-dy*k*(cfg.invert?-1:1),-1.5,1.5);mouseDX+=dx;mouseDY+=dy}
+function nextWeapon(){for(let j=1;j<=W.length;j++){const i=(cur+j)%W.length,w=W[i];if(!w.throwK||inv[w.id].count>0){switchTo(i);return}}}
+function quickNade(){const i=W.findIndex(w=>w.id==='frag');if(i<0||P.dead)return;if(inv.frag.count<=0){toast('No frags left');return}if(cur!==i){quickBack=cur;switchTo(i)}firing=true}
+function tPress(k,el,t){
+  T_.btn.set(t.identifier,{k,el});el.classList.add('on');
+  if(k==='fire'){firing=true;T_.look.set(t.identifier,{x:t.clientX,y:t.clientY})}
+  else if(k==='aim'){if(!scoped){if((W[cur].scope||W[cur].id==='carbine')&&!reloadUntil)scoped=true;T_.aimTap=false}else{T_.aimTap=true;T_.aimT=NOW;T_.breath=true}}
+  else if(k==='jump'){if(P.stance>0)setStance(0);else if(P.onGround&&!P.dead)P.vel.y=8.2}
+  else if(k==='crouch')setStance(P.stance===1?0:1);
+  else if(k==='prone')setStance(P.stance===2?0:2);
+  else if(k==='reload')startReload();
+  else if(k==='swap')nextWeapon();
+  else if(k==='nade')quickNade();
+  else if(k==='score')keys.Tab=true;
+  else if(k==='pause'){touchPlay=false;syncPause()}}
+function tStart(e){e.preventDefault();if(!inputActive())return;
+  for(const t of e.changedTouches){const el=t.target&&t.target.closest?t.target.closest('[data-t]'):null;
+    if(el)tPress(el.dataset.t,el,t);
+    else if(!T_.stick&&t.clientX<innerWidth*.42&&t.clientY>innerHeight*.3){T_.stick={id:t.identifier,x0:t.clientX,y0:t.clientY};const s=$('tstick');s.classList.add('on');s.style.left=t.clientX+'px';s.style.top=t.clientY+'px'}
+    else T_.look.set(t.identifier,{x:t.clientX,y:t.clientY})}}
+function tMove(e){e.preventDefault();if(!inputActive())return;
+  for(const t of e.changedTouches){
+    if(T_.stick&&t.identifier===T_.stick.id){const R=46;let dx=t.clientX-T_.stick.x0,dy=t.clientY-T_.stick.y0;const m=Math.hypot(dx,dy);if(m>R){dx*=R/m;dy*=R/m}
+      T_.mx=dx/R;T_.my=dy/R;const mag=Math.min(1,m/R);T_.sprint=mag>.92&&T_.my<-.7;$('tknob').style.transform='translate('+dx+'px,'+dy+'px)';continue}
+    const l=T_.look.get(t.identifier);if(l){lookBy(t.clientX-l.x,t.clientY-l.y);l.x=t.clientX;l.y=t.clientY}}}
+function tEnd(e){e.preventDefault();
+  for(const t of e.changedTouches){
+    if(T_.stick&&t.identifier===T_.stick.id){T_.stick=null;T_.mx=T_.my=0;T_.sprint=false;stickRest()}
+    T_.look.delete(t.identifier);
+    const b=T_.btn.get(t.identifier);if(b){T_.btn.delete(t.identifier);b.el.classList.remove('on');
+      if(b.k==='fire')firing=false;else if(b.k==='score')keys.Tab=false;
+      else if(b.k==='aim'){T_.breath=false;if(T_.aimTap&&NOW-T_.aimT<.3)scoped=false}}}}
 addEventListener('keydown',e=>{
   if(binding){e.preventDefault();if(e.code!=='Escape'&&!bindKey(binding,e.code)){toast(keyName(e.code)+' is kept for the game');return}binding=null;renderKB();return}
   if(setOpen()&&e.code==='Escape'){closeSettings();return}
@@ -1185,7 +1275,7 @@ function endMatch(){
 }
 function btn(t,cls,fn){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.addEventListener('click',fn);return b}
 function toMenu(){game.mode='menu';game.solo=false;setBots(false);showScreen('menu');refreshNet()}
-function startSolo(){initAudio();game.solo=true;game.kind='ffa';beginMatch(game.matchId+1,soloPicker.get());lock()}
+function startSolo(){initAudio();game.solo=true;game.kind='ffa';beginMatch(game.matchId+1,soloPicker.get());engage()}
 function hideRemotes(){for(const r of remotes.values()){r.visible=false;r.av.group.visible=false}}
 function toRoom(){game.mode='room';P.dead=true;setBots(false);hideRemotes();showScreen('roomScr');renderRoom();sendPresence(true)}
 
@@ -1237,7 +1327,7 @@ $('pauseLeave').addEventListener('click',e=>{e.stopPropagation();if(game.solo)to
 renderKeysHelp();applyGfx();$('perf').style.display=cfg.perf?'block':'none';
 $('copyBtn').addEventListener('click',()=>{const t=game.code.toUpperCase();const ok=()=>{$('copyBtn').textContent='Copied';setTimeout(()=>$('copyBtn').textContent='Copy code',1500)};try{navigator.clipboard.writeText(t).then(ok,()=>selectCode())}catch(e){selectCode()}});
 function selectCode(){const r=document.createRange();r.selectNodeContents($('codeShow'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Code selected: press Ctrl+C to copy')}
-$('startBtn').addEventListener('click',()=>{if(!amHost())return;initAudio();hostState='live';game.kind=game.pick;if(game.kind==='tdm')assignTeams(true);beginMatch(game.matchId+1,roomPicker.get());lock()});
+$('startBtn').addEventListener('click',()=>{if(!amHost())return;initAudio();hostState='live';game.kind=game.pick;if(game.kind==='tdm')assignTeams(true);beginMatch(game.matchId+1,roomPicker.get());engage()});
 $('leaveBtn').addEventListener('click',leaveRoom);
 $('linkBtn').addEventListener('click',()=>{const t=location.origin+location.pathname+'#'+game.code.toUpperCase();const ok=()=>{$('linkBtn').textContent='Link copied';setTimeout(()=>$('linkBtn').textContent='Copy invite link',1500)};try{navigator.clipboard.writeText(t).then(ok,()=>toast(t))}catch(e){toast(t)}});
 
@@ -1523,12 +1613,12 @@ function frame(t){
     if(Date.now()>=game.endAt){if(game.solo||amHost()){hostState='over';endMatch()}else if(Date.now()>game.endAt+4000)endMatch()}
     if(P.dead){if(NOW>=P.respawnAt)respawn()}else playerUpdate(dt);
     weaponUpdate(dt);
-    {const holding=keys[KB.sprint]&&W[cur].id==='rail'&&adsT>.5&&!breathOut;breath=clamp(breath+(holding?-dt/4:dt/3),0,1);if(breath<=0)breathOut=true;if(breathOut&&breath>.45)breathOut=false}
+    {const holding=(keys[KB.sprint]||T_.breath)&&W[cur].id==='rail'&&adsT>.5&&!breathOut;breath=clamp(breath+(holding?-dt/4:dt/3),0,1);if(breath<=0)breathOut=true;if(breathOut&&breath>.45)breathOut=false}
     if(botsOn)bots.forEach(b=>botUpdate(b,dt));
     if(P.dead){camera.position.set(P.deathPos.x,P.deathPos.y+3+Math.min(3,(5-(P.respawnAt-NOW))*.8),P.deathPos.z);camera.rotation.set(-1,P.yaw,0)}
     else{
       let swP=0,swY=0;
-      if(W[cur].id==='rail'&&adsT>.5){const A=(P.stance===2?.0012:P.stance===1?.0028:.0045)*(breathOut?1.8:keys[KB.sprint]&&!breathOut?.12:1)*(Math.hypot(P.vel.x,P.vel.z)>1?2:1);swP=(Math.sin(NOW*.9)+Math.sin(NOW*1.7+1)*.5)*A;swY=(Math.cos(NOW*.7)+Math.sin(NOW*1.3)*.4)*A}
+      if(W[cur].id==='rail'&&adsT>.5){const A=(P.stance===2?.0012:P.stance===1?.0028:.0045)*(breathOut?1.8:(keys[KB.sprint]||T_.breath)&&!breathOut?.12:1)*(Math.hypot(P.vel.x,P.vel.z)>1?2:1);swP=(Math.sin(NOW*.9)+Math.sin(NOW*1.7+1)*.5)*A;swY=(Math.cos(NOW*.7)+Math.sin(NOW*1.3)*.4)*A}
       const spd=Math.hypot(P.vel.x,P.vel.z);camBob+=dt*spd*1.55*(P.onGround?1:0);{const ph=Math.floor(camBob/Math.PI);if(ph!==stepPh){stepPh=ph;if(P.onGround&&spd>1.2&&P.stance!==2)sfx('step',P.stance===1?.35:spd>7.5?1:.65)}}const bob=P.onGround?Math.sin(camBob)*Math.min(1,spd/7)*.022*(1-adsT*.8):0;
       landDip*=Math.exp(-dt*7);
       camera.position.set(P.pos.x,P.pos.y+P.eye+bob-landDip,P.pos.z);camera.rotation.set(P.pitch+RC.p+swP,P.yaw+RC.y+swY,Math.cos(camBob*.5)*bob*.15)}
@@ -1538,7 +1628,7 @@ function frame(t){
     if(camera.fov!==75){camera.fov=75;camera.updateProjectionMatrix()}vm.visible=false;
   }
   for(const r of remotes.values())if(r.visible){const s=sampleAt(r.hist,NOW-INTERP);if(s){const g=r.av.group.position,sp=dt>0?Math.hypot(s.x-g.x,s.z-g.z)/dt:0;g.set(s.x,s.y,s.z);r.av.group.rotation.y=s.yaw;walkAnim(r.av,Math.min(sp,12),dt)}}
-  listenerTick();ambTick();marksTick();blobTick();
+  listenerTick();ambTick();marksTick();blobTick();if(TOUCH)touchSync();
   if(game.mode==='live'&&nroom){hostHist.push({t:NOW,x:P.pos.x,y:P.pos.y,z:P.pos.z,st:P.stance,yaw:P.yaw});while(hostHist.length>2&&NOW-hostHist[0].t>2)hostHist.shift()}
   for(let i=nades.length-1;i>=0;i--){const n=nades[i];nadeStep(n,dt);if(n.t>=n.fuse){nades.splice(i,1);explode(n)}}
   for(let i=smokes.length-1;i>=0;i--)if(!smokeStep(smokes[i],dt))smokes.splice(i,1);
@@ -1549,12 +1639,12 @@ function frame(t){
 }
 function playerUpdate(dt){
   const st=STANCE[P.stance];let f=0,sd=0;
-  if(inputActive()){if(keys[KB.fwd])f++;if(keys[KB.back])f--;if(keys[KB.right])sd++;if(keys[KB.left])sd--}
-  const sprint=keys[KB.sprint]&&P.stance===0&&f>0&&!scoped&&!firing&&!reloadUntil&&P.onGround;
+  if(inputActive()){if(keys[KB.fwd])f++;if(keys[KB.back])f--;if(keys[KB.right])sd++;if(keys[KB.left])sd--;f-=T_.my;sd+=T_.mx}
+  const sprint=(keys[KB.sprint]||T_.sprint)&&P.stance===0&&f>0&&!scoped&&!firing&&!reloadUntil&&P.onGround;
   sprintT+=((sprint?1:0)-sprintT)*Math.min(1,dt*10);
   const spd=st.spd*(sprint?1.45:1)*(1-adsT*.4);
   const fx_=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
-  let wx=fx_*f+rx*sd,wz=fz*f+rz*sd;const l=Math.hypot(wx,wz);if(l){wx/=l;wz/=l}
+  let wx=fx_*f+rx*sd,wz=fz*f+rz*sd;const l=Math.hypot(wx,wz);if(l>1){wx/=l;wz/=l}
   // accelerate toward the wished velocity; brake harder than you speed up; little control in the air
   const acc=P.onGround?(l?62:46):9;let dx=wx*spd-P.vel.x,dz=wz*spd-P.vel.z;const d=Math.hypot(dx,dz),m=acc*dt;if(d>m){dx*=m/d;dz*=m/d}
   P.vel.x+=dx;P.vel.z+=dz;
@@ -1568,7 +1658,7 @@ function playerUpdate(dt){
 requestAnimationFrame(frame);
 
 // test hooks (harmless): lets an automated check read state
-window.__vl={scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los};
+window.__vl={scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los,TOUCH,TB,T_,get touchPlay(){return touchPlay},get firing(){return firing},nextWeapon,stickRest};
 }
 </script>
 </body>

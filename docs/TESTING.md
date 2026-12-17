@@ -16,19 +16,20 @@ Latest run on the `upgrade` branch, all passing:
 | audio | 15 | positioned sound, listener following the view, layered gunfire, room echo, footsteps, ambience |
 | visual | 15 | first-person hands, reload hand, bullet marks, scorches, casings, station details never blocking play |
 | perf | 24 | merged geometry, hits landing where walls are drawn, shadows per preset, contact shadows, planet detail, automatic resolution |
+| mobile | 31 | touch mode, phone-detected landscape message, full screen, move stick, look drag, every button, two thumbs at once, pause, portrait pause, button layout at 8 screen sizes |
 
-Total: 218 checks.
+Total: 249 checks.
 
-The net suite depends on real timers. In one of about ten runs during phase 7 a single timing check failed and then passed on every rerun, so a lone failure there should be rerun before it is treated as a bug.
+The net suite depends on real timers. Its reconnect check used to look once, 0.3 s after the drop, and could miss the message when the test reconnected faster than that; it now watches for the message during that time.
 
 ## Download size
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| index.html | 148 KB | 51 KB |
+| index.html | 158 KB | 55 KB |
 | vendor/three.min.js (r128) | 603 KB | 149 KB |
 | vendor/peerjs.min.js (1.5.4) | 93 KB | 25 KB |
-| Total | 844 KB | about 225 KB |
+| Total | 854 KB | about 229 KB |
 
 There are no image, model or audio files: textures and sounds are generated in the browser at start.
 
@@ -63,3 +64,26 @@ Known browser differences handled in code:
 - Firefox has no listener position parameters in Web Audio; the code falls back to the older listener calls.
 - Safari only starts audio after a click; audio starts on the first click to play.
 - `requestPointerLock` returns a promise in some browsers and nothing in others; both are handled, and a message shows if the mouse cannot be captured.
+
+## Phones and tablets (phase 9)
+
+Touch mode turns on when the screen has no mouse hover and a coarse pointer (most phones and tablets). Add `?touch=1` to the address to try it on a computer with touch emulation, or `?touch=0` to force mouse and keyboard.
+
+What changes in touch mode:
+- Held upright, the game shows "Phone detected. Turn your phone sideways to landscape mode to play" and pauses a running match. The start menu also says to play in landscape.
+- Starting a match asks for full screen and a landscape lock instead of mouse capture.
+- Left thumb: a stick appears where you touch; push fully forward to sprint. Right thumb: drag to look; the Fire button can also be dragged to aim while shooting.
+- Buttons: Fire, Aim (tap in and out; hold with the sniper to steady), Reload, Jump, Crouch, Prone, Frag (throws and goes back to your weapon), Switch, Pause and Score (hold).
+- Graphics start on Low and without antialiasing. A saved choice still wins.
+
+The button positions were checked by arithmetic at 568x320, 640x360, 667x375, 740x360, 844x390, 915x412, 1024x768 and 1180x820: all fit, none overlap, none sit in the move area or under the top bar. Nothing was rendered, so this still needs a real phone.
+
+### Real phone checklist
+
+1. Open the deployed page on an iPhone (Safari) and an Android phone (Chrome), upright: the phone-detected message shows.
+2. Turn sideways: the menu fits and scrolls; Start practice goes full screen on Android. iPhone Safari does not allow full screen for pages; adding the page to the Home Screen gives a full screen app instead.
+3. Move, look, fire while dragging, aim, sniper steady, jump, crouch, prone, reload, switch, frag, scoreboard and pause all respond, and two thumbs work at once.
+4. Turn upright mid match: the game pauses; turn back and tap to resume.
+5. With Show performance on, note FPS on Low and Medium. Auto resolution should keep it near 30 or above on a mid-range phone.
+6. Join a room from a phone and a computer together.
+7. Check that nothing important is hidden by a notch or rounded corners.

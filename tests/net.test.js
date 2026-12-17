@@ -105,8 +105,8 @@ const shoot=async p=>{mouse(p,'mousedown');await sleep(60);mouse(p,'mouseup');aw
   {rB.flagAt=-9;PB.pos.set(lane[0]+12,0,lane[1]);await sleep(300);rB.flagAt=-9;const t0=Date.now();for(let i=0;i<14;i++){PB.pos.x-=2;PB.vel.set(0,0,0);await sleep(50)}
    const v=28/((Date.now()-t0)/1000);check(rB.flagAt>0,'moving far faster than sprint (speed hack, '+v.toFixed(0)+' m/s) is flagged')}
   // reconnect after a dropped link
-  const killsB=PB.kills=3;vB.net._drop();await sleep(300);
-  check($(B,'netst').textContent.includes('Reconnecting')||$(B,'toast').textContent.includes('reconnecting'),'a dropped link shows Reconnecting');
+  const killsB=PB.kills=3;vB.net._drop();let sawRe=false;for(let i=0;i<30;i++){if($(B,'netst').textContent.includes('Reconnecting')||/reconnecting/.test($(B,'toast').textContent))sawRe=true;await sleep(10)}
+  check(sawRe,'a dropped link shows Reconnecting');
   await sleep(2500);
   check(vB.net.connected()&&[...vA.remotes.values()].some(r=>r.peer===idB&&r.visible)&&vB.game.mode==='live','the link comes back by itself and the match goes on');
   check(PB.kills===killsB&&$(B,'toast').textContent.includes('Back'),'score is kept after reconnecting');
