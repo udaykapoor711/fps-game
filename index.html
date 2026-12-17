@@ -469,30 +469,55 @@ function segSphere(a,b,c,r){const ab=b.clone().sub(a),t=clamp(c.clone().sub(a).d
 function los(a,b){const d=b.clone().sub(a),len=d.length();ray.set(a,d.normalize());ray.far=len-.3;if(ray.intersectObjects(solidMeshes,false).length)return false;for(const s of smokes)if(s.rad>1&&segSphere(a,b,s.pos,s.rad*.85))return false;return true}
 
 /* ---------- audio ---------- */
-let AC=null,noiseBuf=null,master=null;
-function initAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=cfg.vol;master.connect(AC.destination);noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}AC.resume&&AC.resume()}catch(e){AC=null}}
-function env(vol,dur){const g=AC.createGain();g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0005,AC.currentTime+dur);g.connect(master||AC.destination);return g}
-function noise(dur,freq,vol,type='lowpass'){if(!AC||vol<.005)return;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;s.connect(f);f.connect(env(vol,dur));s.start();s.stop(AC.currentTime+dur)}
-function tone(f0,f1,dur,vol,type='square'){if(!AC||vol<.005)return;const o=AC.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,AC.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),AC.currentTime+dur);o.connect(env(vol,dur));o.start();o.stop(AC.currentTime+dur)}
-function sfx(k,vol=1){if(!AC)return;
-  if(k==='carbine'){noise(.09,2600,.22*vol);tone(900,180,.06,.06*vol)}
-  else if(k==='rail'){tone(2200,60,.45,.16*vol,'sawtooth');noise(.25,5000,.18*vol)}
-  else if(k==='blade'){noise(.14,5200,.14*vol,'bandpass');tone(500,1500,.1,.04*vol,'sine')}
-  else if(k==='throw'){noise(.12,1200,.08*vol,'bandpass')}
-  else if(k==='boom'){noise(.9,380,.7*vol);tone(120,30,.6,.3*vol,'sine')}
-  else if(k==='smoke'){noise(1.4,900,.22*vol)}
+// everything is synthesized: no sound files, nothing to license
+let AC=null,noiseBuf=null,master=null,verbIn=null,amb=null;const sndCount={};
+function initAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=cfg.vol;master.connect(AC.destination);noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  if(AC.createConvolver){ // a short metal-room echo for gunfire and blasts, built from decaying noise
+    const len=Math.floor(AC.sampleRate*1.4),ir=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let k=0;k<x.length;k++)x[k]=(Math.random()*2-1)*Math.pow(1-k/x.length,3.2)}
+    const cv=AC.createConvolver();cv.buffer=ir;const wet=AC.createGain();wet.gain.value=.28;cv.connect(wet);wet.connect(master);verbIn=cv}}
+  AC.resume&&AC.resume()}catch(e){AC=null}}
+function env(vol,dur,out,wet){const g=AC.createGain();g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0005,AC.currentTime+dur);g.connect(out||master||AC.destination);if(wet&&verbIn)g.connect(verbIn);return g}
+function noise(dur,freq,vol,type='lowpass',o,wet,at=0){if(!AC||vol<.003)return;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;s.connect(f);f.connect(env(vol,dur+at,o,wet));s.start(AC.currentTime+at);s.stop(AC.currentTime+at+dur)}
+function tone(f0,f1,dur,vol,type='square',o,wet){if(!AC||vol<.003)return;const os=AC.createOscillator();os.type=type;os.frequency.setValueAtTime(f0,AC.currentTime);os.frequency.exponentialRampToValueAtTime(Math.max(20,f1),AC.currentTime+dur);os.connect(env(vol,dur,o,wet));os.start();os.stop(AC.currentTime+dur)}
+function setPos(n,x,y,z){if(n.positionX){n.positionX.value=x;n.positionY.value=y;n.positionZ.value=z}else if(n.setPosition)n.setPosition(x,y,z)}
+function spatial(p){ // a sound placed in the world: head-related panning, distance falloff and duller highs far away
+  const d=p.distanceTo(camera.position);if(d>95)return null;
+  const pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=5;pn.rolloffFactor=1;pn.maxDistance=95;setPos(pn,p.x,p.y,p.z);
+  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.max(800,18000*Math.exp(-d/24));f.connect(pn);pn.connect(master);return f}
+function sfx3(k,p,v=1){if(!AC)return;if(AC.createPanner){const o=spatial(p);if(o)sfx(k,v,o)}else sfx(k,vol3(p)*v)}
+function sfx(k,vol=1,o){if(!AC)return;sndCount[k]=(sndCount[k]||0)+1;
+  if(k==='carbine'){noise(.018,7000,.2*vol,'highpass',o,1);noise(.09,1500,.22*vol,'bandpass',o,1);tone(150,45,.09,.14*vol,'sine',o);noise(.4,520,.05*vol,'lowpass',o);tone(2400,1800,.02,.02*vol,'square',o)}
+  else if(k==='rail'){noise(.03,8000,.22*vol,'highpass',o,1);tone(2200,60,.45,.16*vol,'sawtooth',o,1);tone(90,32,.32,.2*vol,'sine',o);noise(.9,700,.07*vol,'lowpass',o,1)}
+  else if(k==='blade'){noise(.14,5200,.14*vol,'bandpass',o);tone(500,1500,.1,.04*vol,'sine',o)}
+  else if(k==='throw'){noise(.12,1200,.08*vol,'bandpass',o)}
+  else if(k==='boom'){noise(.9,380,.7*vol,'lowpass',o,1);tone(120,28,.7,.32*vol,'sine',o);noise(2.4,160,.22*vol,'lowpass',o);noise(.5,3200,.05*vol,'bandpass',o,0,.14)}
+  else if(k==='smoke'){noise(1.4,900,.22*vol,'lowpass',o)}
   else if(k==='hit'){tone(1500,1500,.05,.07,'sine')}
   else if(k==='head'){tone(2200,2200,.08,.08,'sine')}
   else if(k==='hurt'){tone(240,110,.15,.14,'sawtooth')}
   else if(k==='kill'){tone(700,1400,.18,.1,'triangle')}
   else if(k==='empty'){tone(300,300,.04,.05)}
-  else if(k==='reload'){noise(.05,1800,.05*vol,'bandpass')}
-  else if(k==='magout'){noise(.06,2600,.12*vol,'bandpass');tone(700,380,.05,.05*vol,'square')}
-  else if(k==='magin'){noise(.05,3400,.16*vol,'bandpass');tone(1100,900,.03,.06*vol,'square')}
-  else if(k==='rack'){noise(.04,3000,.14*vol,'bandpass');setTimeout(()=>noise(.05,2200,.16*vol,'bandpass'),110)}
-  else if(k==='land'){noise(.12,260,.25*vol);tone(90,50,.1,.08*vol,'sine')}
-  else if(k==='pad'){tone(200,900,.3,.1,'sine')}
+  else if(k==='reload'){noise(.05,1800,.05*vol,'bandpass',o)}
+  else if(k==='magout'){noise(.06,2600,.12*vol,'bandpass',o);tone(700,380,.05,.05*vol,'square',o)}
+  else if(k==='magin'){noise(.05,3400,.16*vol,'bandpass',o);tone(1100,900,.03,.06*vol,'square',o)}
+  else if(k==='rack'){noise(.04,3000,.14*vol,'bandpass',o);noise(.05,2200,.16*vol,'bandpass',o,0,.11)}
+  else if(k==='land'){noise(.12,260,.25*vol,'lowpass',o);tone(90,50,.1,.08*vol,'sine',o)}
+  else if(k==='step'){noise(.05,rand(1700,2600),.08*vol,'bandpass',o);tone(105,55,.06,.06*vol,'sine',o);tone(rand(850,1250),rand(800,1200),.09,.012*vol,'triangle',o)}
+  else if(k==='creak'){tone(rand(170,240),rand(140,190),1.3,.035*vol,'triangle',o,1);noise(.5,1300,.02*vol,'bandpass',o,1)}
+  else if(k==='pad'){tone(200,900,.3,.1,'sine',o)}
 }
+function listenerTick(){if(!AC||!AC.listener)return;const L=AC.listener,p=camera.position,f=V(0,0,-1).applyQuaternion(camera.quaternion),u=V(0,1,0).applyQuaternion(camera.quaternion);
+  if(L.positionX){L.positionX.value=p.x;L.positionY.value=p.y;L.positionZ.value=p.z;L.forwardX.value=f.x;L.forwardY.value=f.y;L.forwardZ.value=f.z;L.upX.value=u.x;L.upY.value=u.y;L.upZ.value=u.z}
+  else{L.setPosition&&L.setPosition(p.x,p.y,p.z);L.setOrientation&&L.setOrientation(f.x,f.y,f.z,u.x,u.y,u.z)}}
+function ambTick(){ // station hum and air handling while a match runs, with a distant hull creak now and then
+  if(!AC)return;
+  if(!amb){const g=AC.createGain();g.gain.value=0;g.connect(master);
+    for(const[f,v]of[[50,.05],[100.7,.025],[149.3,.01]]){const o=AC.createOscillator();o.type='sine';o.frequency.value=f;const gg=AC.createGain();gg.gain.value=v;o.connect(gg);gg.connect(g);o.start()}
+    const s=AC.createBufferSource();s.buffer=noiseBuf;s.loop=true;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;const ng=AC.createGain();ng.gain.value=.08;s.connect(lp);lp.connect(ng);ng.connect(g);s.start();
+    const lfo=AC.createOscillator();lfo.frequency.value=.07;const lg=AC.createGain();lg.gain.value=90;lfo.connect(lg);lg.connect(lp.frequency);lfo.start();
+    amb={g,next:NOW+rand(6,14)}}
+  const want=game.mode==='live'?1:0;amb.g.gain.value+=(want-amb.g.gain.value)*.04;if(Math.abs(want-amb.g.gain.value)<.002)amb.g.gain.value=want;
+  if(game.mode==='live'&&NOW>amb.next){amb.next=NOW+rand(8,20);sfx3('creak',V(rand(-40,40),rand(3,9),rand(-40,40)),1.4)}}
 const vol3=p=>clamp(1-p.distanceTo(camera.position)/70,0,1)*.8;
 
 /* ---------- avatars ---------- */
@@ -530,7 +555,7 @@ function setStancePose(av,st){av.stance=st;if(st===2){av.fig.rotation.x=-Math.PI
 function removeAvatar(av){scene.remove(av.group)}
 function walkAnim(av,spd,dt){ // legs swing from the hips with speed; a small bob while upright
   if(!av.hipL)return;const a=av.anim||(av.anim={ph:0,amp:0});const tg=av.stance===2?0:Math.min(1,spd/5.5);
-  a.amp+=(tg-a.amp)*Math.min(1,dt*8);a.ph+=dt*(3+Math.min(spd,9)*1.5);const s=Math.sin(a.ph)*.55*a.amp;
+  a.amp+=(tg-a.amp)*Math.min(1,dt*8);a.ph+=dt*(3+Math.min(spd,9)*1.5);{const k=Math.floor(a.ph/Math.PI);if(k!==a.step){a.step=k;if(AC&&a.amp>.35&&av.group.visible&&av.stance!==2&&av.group.position.distanceTo(camera.position)<35)sfx3('step',av.group.position,av.stance===1?.4:.9)}}const s=Math.sin(a.ph)*.55*a.amp;
   av.hipL.rotation.x=s;av.hipR.rotation.x=-s;if(av.stance!==2)av.fig.position.y=Math.abs(Math.sin(a.ph))*.035*a.amp}
 
 /* ---------- effects ---------- */
@@ -579,8 +604,8 @@ function nadeStep(n,dt){
 }
 function explode(n){
   scene.remove(n.m);
-  if(n.kind==='smoke'){sfx('smoke',vol3(n.pos));makeSmoke(n.pos);return}
-  sfx('boom',vol3(n.pos));blast(n.pos);
+  if(n.kind==='smoke'){sfx3('smoke',n.pos);makeSmoke(n.pos);return}
+  sfx3('boom',n.pos);blast(n.pos);
   if(n.owner!=='me')return; // the thrower works out damage and tells the others
   const R=6.5,dmgAt=d=>Math.round(115*(1-d/R));
   const me=V(P.pos.x,P.pos.y+.8,P.pos.z);
@@ -618,7 +643,7 @@ resetInv();
 let cur=0,prevW=0,nextFire=0,reloadUntil=0,swapUntil=0,scoped=false,firing=false,kickT=0,swingT=9,throwT=9;
 const CFG0={sens:1,fov:75,invert:false,vol:.8,gfx:'medium',perf:false};const cfg=Object.assign({},CFG0,store.get('cfg',{}));
 // feel state: view recoil, viewmodel spring, sway, aim-down-sights, breath, sprint, landing
-const RC={p:0,y:0};let vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,swayY=0,mouseDX=0,mouseDY=0,breath=1,breathOut=false,landDip=0,camBob=0,reloadStage=0;
+const RC={p:0,y:0};let vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,swayY=0,mouseDX=0,mouseDY=0,breath=1,breathOut=false,landDip=0,camBob=0,stepPh=0,reloadStage=0;
 const ADS={carbine:[0,-.0885,-.3],rail:[0,-.1,-.28]};
 let vmMag=null,vmMagRest=null,muzzleFx=null;
 const vm=new THREE.Group();camera.add(vm);
@@ -822,7 +847,7 @@ function findCover(b,from){ // nearest cover cell whose crouched head is hidden 
 function flankPoint(b){const k=b.know;if(!k)return null;const dx=k.x-b.pos.x,dz=k.z-b.pos.z,l=Math.hypot(dx,dz)||1,side=Math.random()<.5?-1:1;
   for(let n=0;n<6;n++){const off=rand(7,12)*(n%2?-side:side),f=rand(.4,.8);const q=nearOk(...nCell({x:clamp(b.pos.x+dx*f-dz/l*off,-38,38),z:clamp(b.pos.z+dz*f+dx/l*off,-38,38)}),0);if(q>=0)return nPos(q)}return null}
 function botsHear(at,r){for(const b of bots){if(b.dead||b.pos.distanceTo(at)>r)continue;b.know=at.clone().add(V(rand(-2.5,2.5),0,rand(-2.5,2.5)));b.know.y=b.pos.y;b.knowAt=NOW;if(b.state==='patrol'){b.state='hunt';b.path=null}}}
-function botReload(b){b.reloadAt=NOW+2.2;sfx('magout',vol3(b.pos)*.8)}
+function botReload(b){b.reloadAt=NOW+2.2;sfx3('magout',V(b.pos.x,b.pos.y+1.2,b.pos.z),.8)}
 function botSees(b,eye,pe,dist){
   if(P.dead||dist>BD().view)return false;const alert=NOW-b.knowAt<6;
   if(!alert&&dist>9&&(-Math.sin(b.yaw)*(pe.x-eye.x)-Math.cos(b.yaw)*(pe.z-eye.z))/dist<BD().fov)return false;
@@ -846,7 +871,7 @@ function botUpdate(b,dt){
   const D=BD(),eye=b.pos.clone();eye.y+=b.stance===1?1.06:1.6;const pe=V(P.pos.x,P.pos.y+P.eye,P.pos.z),dist=eye.distanceTo(pe);
   const sees=botSees(b,eye,pe,dist);
   if(sees){if(b.spotAt<0)b.spotAt=NOW;b.know=P.pos.clone();b.knowAt=NOW}else b.spotAt=-1;
-  if(b.reloadAt&&NOW>=b.reloadAt){b.reloadAt=0;b.ammo=BOT_MAG;sfx('magin',vol3(b.pos)*.8)}
+  if(b.reloadAt&&NOW>=b.reloadAt){b.reloadAt=0;b.ammo=BOT_MAG;sfx3('magin',V(b.pos.x,b.pos.y+1.2,b.pos.z),.8)}
   if(b.wantCover&&b.state!=='cover'){b.wantCover=false;const c=findCover(b,pe);if(c){b.state='cover';b.coverAt=0;b.stance=0;botGo(b,c)}}
   if(b.state==='cover'){
     if(!b.path||b.pi>=b.path.length){b.stance=1;if(!b.coverAt)b.coverAt=NOW+rand(1.5,3)+(b.hp<40?1.5:0);
@@ -868,7 +893,7 @@ function botUpdate(b,dt){
       const chance=Math.min(.6,clamp(.38-dist/100,.06,.32)*D.acc*(P.stance===2?.55:P.stance===1?.8:1)*(Math.hypot(P.vel.x,P.vel.z)>4?.75:1)*(err>.12?.6:1));
       const gun=b.av.group.localToWorld(V(.32,1.25,-.75)),hit=Math.random()<chance;
       const end=hit?pe.clone().add(V(0,-.3,0)):pe.clone().add(V(rand(-1.2,1.2),rand(-.6,.8),rand(-1.2,1.2)));
-      tracer(gun,end,COLORS[b.c]);sfx('carbine',vol3(gun)*.7);
+      tracer(gun,end,COLORS[b.c]);sfx3('carbine',gun,.8);
       if(hit)hurt(D.dmg,{bot:b,name:b.name,c:b.c,w:'carbine'});
     }
   }else{
@@ -1362,10 +1387,10 @@ function handleRemote(p){
   // hit claims go to the host, which checks them before they count
   for(const h of hitsIn.filter(h=>h&&num(h.n)>r.seenHit).sort((a,b)=>a.n-b.n)){r.seenHit=h.n;if(live&&amHost()&&typeof h.t==='string')hostHit(r,h)}
   // grenades
-  for(const g of throwsIn.filter(g=>g&&num(g.n)>r.seenThrow).sort((a,b)=>a.n-b.n)){r.seenThrow=g.n;if(live&&arr(g.o)&&arr(g.v)&&(g.k==='frag'||g.k==='smoke')){const o=V(...g.o),v=V(...g.v);if(v.length()<40){spawnNade(g.k,o.clampScalar(-41,41),v,r.peer);if(g.k==='frag'){r.fragAt=NOW;r.fragO=o.clone()}}sfx('throw',vol3(o))}}
+  for(const g of throwsIn.filter(g=>g&&num(g.n)>r.seenThrow).sort((a,b)=>a.n-b.n)){r.seenThrow=g.n;if(live&&arr(g.o)&&arr(g.v)&&(g.k==='frag'||g.k==='smoke')){const o=V(...g.o),v=V(...g.v);if(v.length()<40){spawnNade(g.k,o.clampScalar(-41,41),v,r.peer);if(g.k==='frag'){r.fragAt=NOW;r.fragO=o.clone()}}sfx3('throw',o)}}
   // shots
   if(shot&&num(shot.n)>r.seenShot){r.seenShot=shot.n;const w=W[clamp(num(shot.w)|0,0,4)];
-    if(live&&r.visible){r.shotAt=NOW;if(w.melee)sfx('blade',vol3(r.av.group.position));else if(arr(shot.o)&&arr(shot.d)){const o=V(...shot.o),d=V(...shot.d).normalize(),l=clamp(num(shot.l),0,250);const from=r.av.group.localToWorld(V(.32,1.25,-.75));tracer(from,o.clone().addScaledVector(d,l),w.color,w.id==='rail'?.06:.025,w.id==='rail'?.35:.08);sfx(w.id,vol3(from))}}}
+    if(live&&r.visible){r.shotAt=NOW;if(w.melee)sfx3('blade',r.av.group.position);else if(arr(shot.o)&&arr(shot.d)){const o=V(...shot.o),d=V(...shot.d).normalize(),l=clamp(num(shot.l),0,250);const from=r.av.group.localToWorld(V(.32,1.25,-.75));tracer(from,o.clone().addScaledVector(d,l),w.color,w.id==='rail'?.06:.025,w.id==='rail'?.35:.08);sfx3(w.id,from)}}}
   // deaths, kills, assists
   if(kb&&num(kb.n)>r.seenKill){r.seenKill=kb.n;
     if(live){const kp=typeof kb.p==='string'?kb.p:'';const killer=kp===myPeer?{name:myName,c:myDisp()}:kp===r.peer?{name:r.name,c:r.c}:remotes.get(kp)||{name:'Pilot',c:7};
@@ -1404,7 +1429,7 @@ function frame(t){
     else{
       let swP=0,swY=0;
       if(W[cur].id==='rail'&&adsT>.5){const A=(P.stance===2?.0012:P.stance===1?.0028:.0045)*(breathOut?1.8:keys[KB.sprint]&&!breathOut?.12:1)*(Math.hypot(P.vel.x,P.vel.z)>1?2:1);swP=(Math.sin(NOW*.9)+Math.sin(NOW*1.7+1)*.5)*A;swY=(Math.cos(NOW*.7)+Math.sin(NOW*1.3)*.4)*A}
-      const spd=Math.hypot(P.vel.x,P.vel.z);camBob+=dt*spd*1.55*(P.onGround?1:0);const bob=P.onGround?Math.sin(camBob)*Math.min(1,spd/7)*.022*(1-adsT*.8):0;
+      const spd=Math.hypot(P.vel.x,P.vel.z);camBob+=dt*spd*1.55*(P.onGround?1:0);{const ph=Math.floor(camBob/Math.PI);if(ph!==stepPh){stepPh=ph;if(P.onGround&&spd>1.2&&P.stance!==2)sfx('step',P.stance===1?.35:spd>7.5?1:.65)}}const bob=P.onGround?Math.sin(camBob)*Math.min(1,spd/7)*.022*(1-adsT*.8):0;
       landDip*=Math.exp(-dt*7);
       camera.position.set(P.pos.x,P.pos.y+P.eye+bob-landDip,P.pos.z);camera.rotation.set(P.pitch+RC.p+swP,P.yaw+RC.y+swY,Math.cos(camBob*.5)*bob*.15)}
     hudUpdate();
@@ -1413,6 +1438,7 @@ function frame(t){
     if(camera.fov!==75){camera.fov=75;camera.updateProjectionMatrix()}vm.visible=false;
   }
   for(const r of remotes.values())if(r.visible){const s=sampleAt(r.hist,NOW-INTERP);if(s){const g=r.av.group.position,sp=dt>0?Math.hypot(s.x-g.x,s.z-g.z)/dt:0;g.set(s.x,s.y,s.z);r.av.group.rotation.y=s.yaw;walkAnim(r.av,Math.min(sp,12),dt)}}
+  listenerTick();ambTick();
   if(game.mode==='live'&&nroom){hostHist.push({t:NOW,x:P.pos.x,y:P.pos.y,z:P.pos.z,st:P.stance,yaw:P.yaw});while(hostHist.length>2&&NOW-hostHist[0].t>2)hostHist.shift()}
   for(let i=nades.length-1;i>=0;i--){const n=nades[i];nadeStep(n,dt);if(n.t>=n.fuse){nades.splice(i,1);explode(n)}}
   for(let i=smokes.length-1;i>=0;i--)if(!smokeStep(smokes[i],dt))smokes.splice(i,1);
@@ -1442,7 +1468,7 @@ function playerUpdate(dt){
 requestAnimationFrame(frame);
 
 // test hooks (harmless): lets an automated check read state
-window.__vl={scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint};
+window.__vl={scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3};
 }
 </script>
 </body>
