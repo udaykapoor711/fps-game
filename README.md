@@ -19,3 +19,7 @@ Locally: `npx serve .` or any static file server.
 
 ## Libraries
 three.js r128 (MIT) and PeerJS 1.5.4 (MIT), in `vendor/`.
+
+## Tests
+Headless tests run the real page in jsdom with a stub renderer and a mock PeerJS broker:
+`cd tests && npm install && npm test`. They check movement, recoil, sights, reload, pooling, rooms, hits, kills, assists, grenades, match flow and errors. They do not render pixels, so visuals and frame rate still need a real browser.
