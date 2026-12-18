@@ -318,7 +318,12 @@ let myChar=clamp(num(store.get('char',0)),0,3)|0;
 const cleanName=s=>String(s||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,16)||'Pilot';
 
 /* ---------- renderer ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:!TOUCH,powerPreference:'high-performance'});
+// with no 3D graphics (WebGL off, blocked or unsupported) the game cannot run, so say so plainly instead of showing a broken menu
+function noWebGL(){const box=document.createElement('div');box.id='noGL';box.setAttribute('role','alert');
+  box.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#07090c;color:#e8edf2;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px';
+  box.innerHTML='<div style="max-width:440px"><h1 style="font-size:24px;margin:0 0 12px;letter-spacing:.08em">VOIDLINE needs 3D graphics</h1><p style="margin:0 0 10px">Your browser did not let this page use 3D graphics (WebGL), so the game cannot start.</p><p style="margin:0;color:#9aa6b2">Try the latest Chrome, Edge, Firefox or Safari, turn on hardware acceleration in your browser settings, or update your graphics driver, then reload this page.</p></div>';
+  (document.body||document.documentElement).appendChild(box)}
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:!TOUCH,powerPreference:'high-performance'})}catch(e){noWebGL();throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -419,7 +424,7 @@ function box(x,z,w,d,h,y=0,col=0xc9ccd1,kind='hull'){
   const g=new THREE.BoxGeometry(w,h,d);scaleUV(g,w,h,d);
   const m=new THREE.Mesh(g,boxMat(col,kind));m.position.set(x,y+h/2,z);
   m.castShadow=m.receiveShadow=true;m.userData.st=1;m.userData.sz=[w,h,d];m.userData.col=col;
-  if(kind==='crate')m.userData.dr=(w===6.4||d===6.4)?'cont':(w===2&&d===2)?'crate':'';
+  if(kind==='crate')m.userData.dr=(w===6.4||d===6.4)?'cont':'';m.userData.small=kind==='crate'&&w===2&&d===2; // small crates keep their own painted crate texture: the model pieces looked like a lumpy pile when stretched over them
   scene.add(m);solidMeshes.push(m);
   solids.push({x0:x-w/2,x1:x+w/2,y0:y,y1:y+h,z0:z-d/2,z1:z+d/2});
   return m;
@@ -843,6 +848,8 @@ function mdlGun(g,len,glow){ // the gun, repainted gunmetal with a glowing strip
   inner.scale.setScalar(k);inner.rotation.y=Math.PI/2;
   const st=new THREE.Mesh(new THREE.BoxGeometry(.006,.008,len*.22),glowMat(glow,1.6));st.position.set(.03*len,.004*len/.9,-len*.22);holder.add(st);st.userData.glow=1;
   holder.userData.len=len;return holder}
+// a skinned body needs its own copy of a material with skinning on, or three.js draws it frozen in its rest pose
+const SKIN_MATS=new Map();function skinMat(m){let k=SKIN_MATS.get(m);if(!k){k=m.clone();k.skinning=true;SKIN_MATS.set(m,k)}return k}
 function mdlBuild(tr,rf,sn){
   const clip=n=>{const c=tr.animations.find(a=>a.name===n);if(!c)throw new Error('missing animation '+n);return c};
   const part=(c,up)=>{const k=c.clone();k.tracks=k.tracks.filter(t=>UPPER.test(t.name.split('.')[0])===up);return k};
@@ -859,7 +866,7 @@ function mdlBuild(tr,rf,sn){
     const root=THREE.SkeletonUtils.clone(base);root.updateMatrixWorld(true);
     const K=SUIT_K[ch],suit=M(...K.suit),armor=M(...K.armor),dark=M(...K.dark),vis=visorMat(ch),drone=ch===DRONE;
     const band=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.55,metalness:.12});band.userData.band=1;const bandG=new THREE.MeshStandardMaterial({color:0x0b0c0e,emissive:0xffffff,emissiveIntensity:.9});bandG.userData.bandG=1;
-    root.traverse(o=>{if(o.isSkinnedMesh){o.material=o.material.name==='M_Main'?(drone?armor:suit):(drone?glowMat(0xff5a2a,1.1):dark);o.castShadow=true}});
+    root.traverse(o=>{if(o.isSkinnedMesh){o.material=skinMat(o.material.name==='M_Main'?(drone?armor:suit):(drone?glowMat(0xff5a2a,1.1):dark));o.castShadow=true}});
     const B=n=>root.getObjectByName('DEF-'+n);
     // gear is placed in the model's own space (facing +Z, its left is +X), then fixed to a bone so it moves with the body
     const G=(bone,geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.scale.set(sx,sy,sz);root.add(m);m.updateMatrixWorld(true);B(bone).attach(m);m.castShadow=true;return m};
@@ -868,8 +875,8 @@ function mdlBuild(tr,rf,sn){
       // shared armour: belt, knee pads, boots, forearm guards
       G('hips',new THREE.BoxGeometry(.3,.07,.26),dark,0,.97,0);both((s,n)=>{G('shin'+n,new THREE.BoxGeometry(.1,.11,.06),armor,s*.093,.5,.075);G('foot'+n,new THREE.BoxGeometry(.13,.1,.25),dark,s*.1,.06,.015);G('forearm'+n,new THREE.BoxGeometry(.17,.08,.1),armor,s*.6,1.43,-.07)});
     }
-    if(ch===0){ // Vanguard: heavy plate, square helmet with a glowing slit
-      G('head',new THREE.BoxGeometry(.25,.27,.3),armor,0,1.69,.005);G('head',new THREE.BoxGeometry(.19,.04,.02),vis,0,1.71,.157);G('head',new THREE.BoxGeometry(.05,.05,.3),armor,0,1.84,0);
+    if(ch===0){ // Vanguard: heavy plate, rounded helmet with a glowing slit, crest and jaw guard
+      G('head',new THREE.SphereGeometry(.15,22,16),armor,0,1.7,0,0,0,0,1.02,1,1.08);G('head',new THREE.BoxGeometry(.17,.035,.03),vis,0,1.71,.152);G('head',new THREE.BoxGeometry(.04,.035,.26),armor,0,1.845,0);G('head',new THREE.BoxGeometry(.22,.05,.1),dark,0,1.6,.09);
       G('spine003',new THREE.BoxGeometry(.38,.28,.08),armor,0,1.39,.13);G('spine003',new THREE.BoxGeometry(.05,.2,.012),bandG,0,1.39,.176);G('spine003',new THREE.BoxGeometry(.36,.42,.2),armor,0,1.33,-.23);
       both((s,n)=>{G('upper_arm'+n,new THREE.BoxGeometry(.16,.07,.2),armor,s*.21,1.52,-.06,0,0,s*-.25);G('upper_arm'+n,new THREE.BoxGeometry(.1,.04,.17),band,s*.21,1.47,-.06);G('thigh'+n,new THREE.BoxGeometry(.13,.2,.06),armor,s*.09,.82,.09)})}
     if(ch===1){ // Scout: light suit, smoked visor, antenna, scarf
@@ -947,6 +954,8 @@ const ARENA_MAT=(()=>{const S=(c,r,m,e,ei)=>new THREE.MeshStandardMaterial({colo
   return{MI_Trim_01:S(0xa3aab3,.5,.55),MI_Trim_02:S(0x5a6069,.55,.5),MI_Trim_03:S(0xc6cbd1,.45,.45),MI_Trim_03_Dark:S(0x353a41,.6,.5),MI_Trim_03_Cables:S(0x17191c,.7,.3),
     MI_PaddedWall:S(0x6b727b,.7,.25),MI_Decal_Red:S(0x3a1206,.5,.2,0xff6a2a,1.4),M_Glass:S(0x1d3a48,.12,.7,0x0c2633,1),
     crate0:S(0x8d9096,.6,.35),crate1:S(0x9a7f62,.6,.35),crate2:S(0x6f8299,.6,.35)}})();
+// the wall and trim pieces are modelled to be seen from one side only; drawing both sides keeps walls solid from behind (no see-through panels or floating trim bars)
+for(const k in ARENA_MAT)if(!/^crate/.test(k))ARENA_MAT[k].side=THREE.DoubleSide;
 function arenaLoad(){
   if(ARENA.ready||ARENA.busy||!cfg.mdl||!THREE.GLTFLoader||typeof fetch!=='function')return;
   ARENA.busy=true;ARENA.fail='';const t0=performance.now();
@@ -977,8 +986,6 @@ function arenaBuild(g){
         place(win?'wallW':'wallA',x+(alongX?a:0),y-h/2+rh*(r+.5),z+(alongX?0:a),T,rh,cl,rot)}wi++}
     else if(dr==='pillar')place('pillar',x,y,z,w,h,d,0);
     else if(dr==='cont'){const c=ci++;place(c%3===2?'crateT':'crateL',x,y,z,L,h,T,alongX?0:Math.PI/2,()=>ARENA_MAT['crate'+(c%3)])}
-    else if(dr==='crate'){const col=o.userData.col,mat=smallM[col]||(smallM[col]=new THREE.MeshStandardMaterial({color:col,roughness:.6,metalness:.35}));
-      place(ci++%2?'crate3':'crate4',x,y,z,w,h,d,0,()=>mat)}
   }
   const grp=new THREE.Group();grp.name='arena';const v=new V3(),nm=new THREE.Matrix3();
   for(const{mat,list}of buckets.values()){let nv=0,ni=0;const uvs=!!mat.map||/crate\d/.test(Object.keys(ARENA_MAT).find(k=>ARENA_MAT[k]===mat)||'');
@@ -1113,8 +1120,8 @@ const CFG0={sens:1,fov:75,invert:false,vol:.8,gfx:TOUCH?'low':'medium',perf:fals
 const RC={p:0,y:0};let bloom=0,crossGap=-1,vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,swayY=0,mouseDX=0,mouseDY=0,breath=1,breathOut=false,landDip=0,camBob=0,stepPh=0,reloadStage=0;
 const ADS={carbine:[0,-.094,-.3],rail:[0,-.1,-.28]};
 let vmMag=null,vmMagRest=null,muzzleFx=null,vmHandL=null,vmHandLRest=null;
-const gloveM=M(0x23262a,.85,.05),sleeveM=new THREE.MeshStandardMaterial({color:0x5b626b,roughness:.82,metalness:.05}),cuffM=new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.7,metalness:.2});
-function vmHand(x,y,z,rx,ry,rz,len=.4,curl=.9){ // gloved hand with cuff and sleeve; the sleeve runs back toward the camera
+const gloveM=M(0x23262a,.85,.05),sleeveM=new THREE.MeshStandardMaterial({color:0x5b626b,roughness:.92,metalness:.05}),cuffM=new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.7,metalness:.2});
+function vmHand(x,y,z,rx,ry,rz,len=.3,curl=.9){ // gloved hand with cuff and sleeve; the sleeve runs back toward the camera
   const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,rz);
   const part=(geo,mat,px,py,pz,qx=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.rotation.x=qx;g.add(m);return m};
   part(new THREE.BoxGeometry(.078,.052,.1),gloveM,0,0,0);part(new THREE.BoxGeometry(.074,.034,.066),gloveM,0,-.032,-.062,curl);
@@ -1129,7 +1136,7 @@ const reticleTex=canvasTex((g,s)=>{g.clearRect(0,0,s,s);g.strokeStyle='rgba(255,
 const reticle=new THREE.Sprite(new THREE.SpriteMaterial({map:reticleTex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,opacity:0}));reticle.position.set(0,0,-1);reticle.scale.setScalar(.03);reticle.renderOrder=999;reticle.visible=false;camera.add(reticle);
 function buildVM(){
   while(vm.children.length)vm.remove(vm.children[0]);vmMag=null;vmHandL=null;
-  {const K=SUIT_K[myChar]||SUIT_K[0];sleeveM.color.setHex(K.suit[0]);cuffM.color.setHex(COLORS[myColor%8]).multiplyScalar(.7)}
+  {const K=SUIT_K[myChar]||SUIT_K[0];sleeveM.color.setHex(K.suit[0]).multiplyScalar(.2);cuffM.color.setHex(COLORS[myColor%8]).multiplyScalar(.7)}
   const real=MDL.ready&&cfg.mdl&&(W[cur].id==='carbine'||W[cur].id==='rail');
   const w=W[cur],steel=M(0x34383e,.42,.7),poly=M(0x1d2024,.8,.1),tan=M(0x7a6a52,.75,.1),lens=M(0x0c1a26,.08,.9),led=new THREE.MeshBasicMaterial({color:0x9fe8c0,toneMapped:false});
   const fitVM=(src,top,front)=>{const g=src.clone(true);g.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(g);g.position.y+=top-b.max.y;g.position.z+=front-b.min.z;g.userData.real=1;vm.add(g);return g};
@@ -1143,7 +1150,7 @@ function buildVM(){
     }
     add(new THREE.BoxGeometry(.064,.018,.1),poly,0,.061,-.03);add(new THREE.BoxGeometry(.006,.05,.014),poly,-.029,.094,-.065);add(new THREE.BoxGeometry(.006,.05,.014),poly,.029,.094,-.065);add(new THREE.BoxGeometry(.064,.007,.05),poly,0,.1225,-.05);add(new THREE.PlaneGeometry(.052,.05),new THREE.MeshBasicMaterial({color:0x7fffd0,transparent:true,opacity:.07,depthWrite:false,toneMapped:false}),0,.094,-.064);
     add(new THREE.BoxGeometry(.03,.018,.004),led,.044,.02,.04);muzzleZ=-.63;
-    vmHand(.005,-.13,.14,-.35,-.12,-.1,.42);vmHandL=vmHand(-.01,-.06,-.3,-.25,.55,.25,.55,1.2)}
+    vmHand(.015,-.095,-.02,.5,-.2,-.08,.3);vmHandL=vmHand(-.02,-.075,-.3,.45,-.5,.15,.42,1.2)}
   else if(w.id==='rail'){
     if(real){fitVM(MDL.sniper,.135,-.93);muzzleZ=-.9}else{
     add(new THREE.BoxGeometry(.075,.09,.42),steel,0,0,.02);add(new THREE.BoxGeometry(.07,.08,.34),tan,0,-.005,-.34);
@@ -1152,12 +1159,12 @@ function buildVM(){
     add(new THREE.BoxGeometry(.04,.07,.03),steel,0,.055,-.04);add(new THREE.CylinderGeometry(.01,.01,.07,8),steel,.055,.03,.08,0,0,Math.PI/2);
     add(new THREE.BoxGeometry(.05,.14,.07),tan,0,-.11,.13,.3);add(new THREE.BoxGeometry(.06,.1,.24),tan,0,-.03,.34);vmMag=add(new THREE.BoxGeometry(.045,.07,.09),poly,0,-.075,-.06);muzzleZ=-.9;
     }
-    vmHand(.005,-.14,.15,-.3,-.12,-.1,.42);vmHandL=vmHand(-.01,-.065,-.36,-.2,.55,.25,.6,1.2)}
+    vmHand(.015,-.1,0,.5,-.2,-.08,.3);vmHandL=vmHand(-.02,-.08,-.36,.45,-.5,.15,.42,1.2)}
   else if(w.id==='blade'){
     add(new THREE.BoxGeometry(.034,.04,.13),poly,0,-.02,.06);add(new THREE.BoxGeometry(.09,.016,.025),steel,0,-.01,-.01);
-    const bl=add(new THREE.BoxGeometry(.006,.045,.26),M(0xb9bec4,.28,.85),0,0,-.15);add(new THREE.BoxGeometry(.007,.012,.25),M(0x4d5258,.5,.6),0,.02,-.15);bl.scale.set(1,1,1);vmHand(0,-.022,.07,-.15,-.1,-.05,.42,1.3)}
-  else if(w.id==='frag'){add(new THREE.SphereGeometry(.058,16,12),M(0x4b5240,.7,.15),0,0,-.05);add(new THREE.CylinderGeometry(.02,.02,.035,10),steel,0,.06,-.05);add(new THREE.BoxGeometry(.014,.08,.02),steel,.03,.03,-.05,0,0,-.3);add(new THREE.TorusGeometry(.018,.004,6,14),steel,-.025,.075,-.05);vmHand(.005,-.07,0,-.3,-.1,-.1,.42,1.4)}
-  else{add(new THREE.CylinderGeometry(.04,.04,.16,14),M(0x8c9196,.55,.4),0,0,-.05);add(new THREE.CylinderGeometry(.041,.041,.03,14),M(0x9a9a9a,.6,.2),0,.04,-.05);add(new THREE.CylinderGeometry(.015,.015,.03,10),steel,0,.095,-.05);vmHand(.005,-.08,0,-.3,-.1,-.1,.42,1.4)}
+    const bl=add(new THREE.BoxGeometry(.006,.045,.26),M(0xb9bec4,.28,.85),0,0,-.15);add(new THREE.BoxGeometry(.007,.012,.25),M(0x4d5258,.5,.6),0,.02,-.15);bl.scale.set(1,1,1);vmHand(0,-.022,.07,-.15,-.1,-.05,.3,1.3)}
+  else if(w.id==='frag'){add(new THREE.SphereGeometry(.058,16,12),M(0x4b5240,.7,.15),0,0,-.05);add(new THREE.CylinderGeometry(.02,.02,.035,10),steel,0,.06,-.05);add(new THREE.BoxGeometry(.014,.08,.02),steel,.03,.03,-.05,0,0,-.3);add(new THREE.TorusGeometry(.018,.004,6,14),steel,-.025,.075,-.05);vmHand(.005,-.07,0,-.3,-.1,-.1,.3,1.4)}
+  else{add(new THREE.CylinderGeometry(.04,.04,.16,14),M(0x8c9196,.55,.4),0,0,-.05);add(new THREE.CylinderGeometry(.041,.041,.03,14),M(0x9a9a9a,.6,.2),0,.04,-.05);add(new THREE.CylinderGeometry(.015,.015,.03,10),steel,0,.095,-.05);vmHand(.005,-.08,0,-.3,-.1,-.1,.3,1.4)}
   vm.traverse(o=>{o.castShadow=false});
   vmMagRest=vmMag?vmMag.position.clone():null;vmHandLRest=vmHandL?vmHandL.position.clone():null;
   muzzleFx=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));muzzleFx.position.set(0,.01,muzzleZ-.05);muzzleFx.visible=false;muzzleFx.scale.setScalar(w.id==='rail'?.32:.2);vm.add(muzzleFx);

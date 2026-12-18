@@ -4,7 +4,7 @@
 
 `cd tests && npm install && npm test` runs the real `index.html` in jsdom (Node 22, jsdom 24.1.3) with a stub WebGL renderer, a stub Web Audio context and a mock PeerJS broker that links several pages in one process.
 
-Latest run on the `models3d` branch, all passing:
+Latest run on the `fix3d` branch, all passing:
 
 | Suite | Checks | What it covers |
 |---|---|---|
@@ -19,9 +19,13 @@ Latest run on the `models3d` branch, all passing:
 | mobile | 46 | touch mode, phone-detected landscape message, full screen on first tap, iPhone home screen tip, move stick, look drag, both fire buttons, weapon tabs, every button, aim look speed, button size and left fire settings, two thumbs at once, pause, portrait pause, layout at 10 screen sizes and 3 button sizes, app manifest |
 | round2 | 56 | four suits and robot drones with the same hit zones, suit choice shared with other players, the 128 m map (hangars with doorways, container yards, walls with doors, raised walkways, spawns clear and inside the edge), cover blocking sight lines, walkway sight lines, aim by right click tap or hold, Ctrl+click, sniper double click, E key, trackpad pinch, two finger scroll that no longer switches weapons by accident, footstep variations, reflections, no errors |
 | aim | 19 | the auto rifle's name, nothing solid covering the middle of the sight, the red dot exactly on the bullet line, aimed shots landing under the dot (also on a wall), hip shots landing inside the crosshair gap, spread growing while spraying with the crosshair opening to match and settling after, shots following recoil, the sniper keeping its scope |
-| models | 47 | the 3D body and guns load (three files), a model for every suit and the drone, your suit turning on the menu and changing when you pick another, the same 11 hit zones with the model's head on the head zone standing, crouching and lying down, idle, run and crouch walk blending, the right gun for the weapon held, opponents falling when eliminated, the real rifle in first person with nothing covering the sight, sleeves in your suit colour, your own suit falling when you go down, the settings switch, the arena pieces loading as one file, filling exactly the walls, pillars and crates they dress, the same collision boxes with or without them, and the game playing on with the built-in figures and plain boxes if the model files can't load |
+| models | 52 | the 3D body and guns load (three files), a model for every suit and the drone, your suit turning on the menu and changing when you pick another, the same 11 hit zones with the model's head on the head zone standing, crouching and lying down, idle, run and crouch walk blending, the right gun for the weapon held, opponents falling when eliminated, the real rifle in first person with nothing covering the sight, short sleeves in a dark shade of your suit colour, bodies drawn with skinning on so they animate instead of standing in a T pose, your own suit falling when you go down, the settings switch, the arena pieces loading as one file, filling exactly the walls, pillars and containers they dress, wall pieces drawn from both sides so walls are solid from behind, small crates keeping their painted crate look, the same collision boxes with or without them, and the game playing on with the built-in figures and plain boxes if the model files can't load, and a clear message on a browser with no 3D graphics (WebGL) |
 
-Total: 386 checks.
+Total: 391 checks.
+
+### Real 3D renders
+
+The jsdom tests use a stub renderer, so they can't show how the game looks. For the `fix3d` round the real `index.html` was also drawn with real WebGL (headless-gl in Xvfb, software rendering) from the same spots before and after the fixes: first person view, a bot up close, containers, small crates, walls, a hangar and the menu suit. Software rendering is slow (about 15 fps), so frame rate there says nothing about a real GPU.
 
 The net suite depends on real timers. Its reconnect check used to look once, 0.3 s after the drop, and could miss the message when the test reconnected faster than that; it now watches for the message during that time.
 

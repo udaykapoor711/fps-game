@@ -61,7 +61,10 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(A.hide.length>0&&A.hide.every(o=>!o.visible),'the plain boxes they replace are hidden ('+A.hide.length+' meshes)');
   check(A.show.length>0&&A.show.every(o=>o.visible)&&A.show.reduce((n,o)=>n+o.geometry.index.count,0)>0,'the plain boxes that are not dressed (floors, stairs, low walls, lifts) are still drawn');
   const dressed=v.solidMeshes.filter(o=>o.userData&&o.userData.dr);const kinds={};dressed.forEach(o=>kinds[o.userData.dr]=(kinds[o.userData.dr]||0)+1);
-  check(kinds.wall>40&&kinds.pillar>=20&&kinds.cont>20&&kinds.crate>20,'walls, pillars, containers and small crates are all dressed ('+JSON.stringify(kinds)+')');
+  check(kinds.wall>40&&kinds.pillar>=20&&kinds.cont>20&&!kinds.crate,'walls, pillars and containers are dressed ('+JSON.stringify(kinds)+')');
+  const smalls=v.solidMeshes.filter(o=>o.userData&&o.userData.small);
+  check(smalls.length>20&&smalls.every(o=>!o.userData.dr&&!A.hide.includes(o)),'small crates keep their own painted crate look and are not covered by stretched model pieces ('+smalls.length+')');
+  check(Object.keys(v.ARENA_MAT).filter(k=>!/^crate/.test(k)).every(k=>v.ARENA_MAT[k].side===2),'wall and trim pieces are drawn from both sides, so walls are solid from behind');
   check(A.tris<260e3&&A.meshes<120,'the arena adds '+(A.tris/1000).toFixed(0)+'k triangles in '+A.meshes+' draw calls');
   // every piece sits inside the box it dresses, so what you see is what blocks you and your shots
   const boxes=dressed.map(o=>{const[w,h,d]=o.userData.sz,p=o.position;return[p.x-w/2,p.y-h/2,p.z-d/2,p.x+w/2,p.y+h/2,p.z+d/2]});let out=0,seen=0;
@@ -87,6 +90,8 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(!v.showFig,'the menu model goes away once the match starts');
   const b=v.bots.find(x=>!x.dead);
   check(b&&b.av.m&&b.av.m.group.visible&&!b.av.fig.visible,'opponents are drawn with the animated model, the old blocky figure is hidden');
+  {const sk=[];b.av.m.group.traverse(o=>{if(o.isSkinnedMesh)sk.push(o)});const tk=[];v.showFig&&v.showFig.group.traverse(o=>{if(o.isSkinnedMesh)tk.push(o)});
+   check(sk.length>0&&sk.every(o=>o.material.skinning===true)&&tk.every(o=>o.material.skinning===true),'the animated bodies are drawn with skinning on, so they move instead of standing frozen in a T pose ('+sk.length+' skinned meshes)')}
   check(b.av.parts.length===11&&b.av.parts.filter(p=>p.userData.head).length===2,'every opponent still has the same 11 hit zones, 2 of them the head, so hits stay as fair as before');
   // the hidden hit zones still take hits
   const hp=b.av.parts.find(p=>p.userData.head);hp.updateMatrixWorld(true);const hpos=hp.getWorldPosition(V());
@@ -118,8 +123,9 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(blocked===0,'aiming the real auto rifle, nothing solid covers the middle of the sight ('+blocked+' of '+tot+' points)');
   mouse(D,'mouseup',2);await sleep(300);
   // your sleeves match your suit
-  const suitHex=v.SUIT_K[v.myChar].suit[0];const sl=[];v.vm.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===suitHex&&o.geometry.type==='CylinderGeometry')sl.push(o)});
-  check(sl.length>0,'your first person sleeves are painted in your suit colour');
+  const T3=D.w.THREE,shade=new T3.Color(v.SUIT_K[v.myChar].suit[0]).multiplyScalar(.2).getHex();const sl=[];v.vm.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===shade&&o.geometry.type==='CylinderGeometry')sl.push(o)});
+  check(sl.length>0,'your first person sleeves are a dark shade of your suit colour');
+  check(sl.every(o=>o.geometry.parameters.height<=.45),'the sleeves are shorter, so they do not fill the bottom of the screen');
   // your own body when you go down
   v.P.hp=1;v.hurt(50,{});await sleep(200);
   check(v.P.dead&&v.selfFig&&v.selfFig.group.visible&&v.selfFig.dying,'when you go down you see your own suit fall');
@@ -143,5 +149,11 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(!bf.av.m&&bf.av.fig.visible&&bf.av.parts.length===11,'and plays on with the blocky figures and the same hit zones');
   vf.damageBot(bf,999,0);check(!bf.av.group.visible,'without models an eliminated opponent disappears at once, as before');
   check(F.errs.length===0,'no errors without models'+(F.errs.length?': '+F.errs[0]:''));
+  // ---------- a browser with no 3D graphics gets a clear message ----------
+  {const vc=new VirtualConsole();const noGL=three+";THREE.WebGLRenderer=function(){throw new Error('Error creating WebGL context.')};";
+   class L2 extends L{fetch(url,o){if(url.includes('three.min'))return Promise.resolve(Buffer.from(noGL));return super.fetch(url,o)}}
+   const N=new JSDOM(html,{runScripts:'dangerously',resources:new L2(),pretendToBeVisual:true,virtualConsole:vc,url:'https://example.test/',beforeParse(w){w.HTMLCanvasElement.prototype.getContext=()=>null;w.fetch=()=>Promise.resolve({ok:false,status:404});w.Peer=MockPeer}});
+   for(let i=0;i<40&&!N.window.document.getElementById('noGL');i++)await sleep(100);const m=N.window.document.getElementById('noGL');
+   check(!!m&&/needs 3D graphics/.test(m.textContent)&&/WebGL/.test(m.textContent),'a browser without 3D graphics (WebGL) shows a clear message instead of an empty menu');N.window.close()}
   console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);
 })();
