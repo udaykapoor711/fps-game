@@ -4,7 +4,7 @@
 
 `cd tests && npm install && npm test` runs the real `index.html` in jsdom (Node 22, jsdom 24.1.3) with a stub WebGL renderer, a stub Web Audio context and a mock PeerJS broker that links several pages in one process.
 
-Latest run on the `round2` branch, all passing:
+Latest run on the `aimfix` branch, all passing:
 
 | Suite | Checks | What it covers |
 |---|---|---|
@@ -18,8 +18,9 @@ Latest run on the `round2` branch, all passing:
 | perf | 24 | merged geometry, hits landing where walls are drawn, shadows per preset, contact shadows, planet detail, automatic resolution |
 | mobile | 46 | touch mode, phone-detected landscape message, full screen on first tap, iPhone home screen tip, move stick, look drag, both fire buttons, weapon tabs, every button, aim look speed, button size and left fire settings, two thumbs at once, pause, portrait pause, layout at 10 screen sizes and 3 button sizes, app manifest |
 | round2 | 56 | four suits and robot drones with the same hit zones, suit choice shared with other players, the 128 m map (hangars with doorways, container yards, walls with doors, raised walkways, spawns clear and inside the edge), cover blocking sight lines, walkway sight lines, aim by right click tap or hold, Ctrl+click, sniper double click, E key, trackpad pinch, two finger scroll that no longer switches weapons by accident, footstep variations, reflections, no errors |
+| aim | 19 | the auto rifle's name, nothing solid covering the middle of the sight, the red dot exactly on the bullet line, aimed shots landing under the dot (also on a wall), hip shots landing inside the crosshair gap, spread growing while spraying with the crosshair opening to match and settling after, shots following recoil, the sniper keeping its scope |
 
-Total: 320 checks.
+Total: 339 checks.
 
 The net suite depends on real timers. Its reconnect check used to look once, 0.3 s after the drop, and could miss the message when the test reconnected faster than that; it now watches for the message during that time.
 
@@ -77,7 +78,7 @@ What changes in touch mode:
 - Layout, worked out for each screen size inside the notch and home bar areas:
   - Left thumb: a floating stick appears where you touch in the lower left; push fully forward to sprint. A second Fire button sits above it.
   - Right thumb: drag anywhere on the right half to look. A big Fire button, which can be dragged to aim while shooting, with Aim, Jump, Frag, Smoke, Reload, Crouch and Prone in an arc around it.
-  - Bottom middle: Rifle, Sniper and Blade tabs; the one in hand is lit.
+  - Bottom middle: Auto (the auto rifle), Sniper and Blade tabs; the one in hand is lit.
   - Top right: Pause and Score (hold). The kill feed moved to the top middle so it stays clear of the left Fire button.
 - Settings, touch only: Look speed, Look speed when aiming, Button size (90% to 130%, capped so the buttons always fit the screen height), Left fire button on or off, and Reset touch controls.
 - Names and room codes can be typed on iPhone (the no-select rule no longer covers text boxes). Pinch zoom and pull-to-refresh are blocked during play.
@@ -114,3 +115,12 @@ What changed:
 5. Graphics on Low, Medium and High: relief and reflections look right and the frame rate stays close to before.
 6. Each suit looks different from the others, both on the menu choice and on another player's screen.
 7. The bigger map: walk every area and check nothing traps you and the cover hides you.
+
+## Auto rifle aim fix (Dec 18)
+
+- Cause: when aiming down the sights, the back of the rifle's sight was a solid block, so it covered the middle of the screen and hid the target and the red dot behind it.
+- Now the sight is an open frame with clear glass, and the red dot is drawn exactly on the line the bullets travel, so it stays on target even when the gun sways.
+- Hip fire: the first shots are tight, holding the trigger spreads them out, and the crosshair opens and closes to show where shots can land. Shots spread in a circle, so they always land inside the crosshair.
+- The rifle is now the Pulse auto rifle ("Auto rifle" on the weapon bar, "Auto" on the phone tab).
+
+Real device check: aim with the auto rifle with a mouse, a MacBook trackpad and a phone, and check that the target is clear in the sight and that shots land on the red dot.

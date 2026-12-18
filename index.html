@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Voidline"><meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Voidline arena</title>
-<meta name="description" content="Voidline is a sci-fi first-person shooter that runs in the browser. Players create a room, share its code with friends, and fight timed matches on the open deck of an orbital station with platforms, cargo cover and thruster pads, using a pulse rifle, a scoped rail sniper, an energy blade, frag and smoke grenades. Crouch, go prone, jump onto obstacles; a scoreboard tracks kills, deaths and assists. Practice mode pits you against training drones.">
+<meta name="description" content="Voidline is a sci-fi first-person shooter that runs in the browser. Players create a room, share its code with friends, and fight timed matches on the open deck of an orbital station with platforms, cargo cover and thruster pads, using a pulse auto rifle, a scoped rail sniper, an energy blade, frag and smoke grenades. Crouch, go prone, jump onto obstacles; a scoreboard tracks kills, deaths and assists. Practice mode pits you against training drones.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -50,7 +50,7 @@ ul.pl li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px
 /* HUD */
 .hud{position:fixed;inset:0;pointer-events:none;display:none}
 .hud.on{display:block}
-#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;transform:translate(-50%,-50%);color:rgba(255,255,255,.92);filter:drop-shadow(0 0 1px rgba(0,0,0,.9))}
+#cross{position:absolute;left:50%;top:50%;width:72px;height:72px;pointer-events:none;transform:translate(-50%,-50%);color:rgba(255,255,255,.92);filter:drop-shadow(0 0 1px rgba(0,0,0,.9))}
 #hitm{position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);opacity:0;color:#fff}
 #hitm.head{color:var(--pink)}
 #clock{position:absolute;top:14px;left:50%;transform:translateX(-50%);font-size:28px;font-weight:700;background:var(--panel);border:1px solid var(--line);padding:2px 16px;border-radius:6px}
@@ -163,7 +163,7 @@ body.touch .kbBox{display:none}
   <div id="smokeov"></div>
   <div id="scope"><div id="scopeHint"></div></div>
   <div id="vign"></div>
-  <svg id="cross" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2v7M13 17v7M2 13h7M17 13h7"/><circle cx="13" cy="13" r="1" fill="currentColor"/></svg>
+  <svg id="cross" viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2"><path id="crossLines" d="M36 25v7M36 40v7M25 36h7M40 36h7"/><circle cx="36" cy="36" r="1" fill="currentColor"/></svg>
   <svg id="hitm" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 5l7 7M29 5l-7 7M5 29l7-7M29 29l-7-7"/></svg>
   <div id="clock">5:00</div>
   <div id="teamsc"></div>
@@ -905,7 +905,7 @@ function smokeStep(sm,dt){
 
 /* ---------- weapons ---------- */
 const W=[
-  {id:'carbine',name:'Pulse rifle',short:'Rifle',auto:true,rate:.095,dmg:15,head:2,mag:30,reserve:180,reload:1.7,spread:.011,kick:.009,range:150,color:0xffd49a},
+  {id:'carbine',name:'Pulse auto rifle',short:'Auto rifle',auto:true,rate:.095,dmg:15,head:2,mag:30,reserve:180,reload:1.7,spread:.005,kick:.009,range:150,color:0xffd49a},
   {id:'rail',name:'Rail lance sniper',short:'Sniper',rate:1.15,dmg:90,head:2.5,mag:5,reserve:25,reload:2.4,spread:.045,kick:.05,range:250,scope:true,color:0xb9dcff},
   {id:'blade',name:'Arc blade',short:'Blade',melee:true,auto:true,rate:.5,dmg:55,range:2.6,color:0xd5dade},
   {id:'frag',name:'Ion frag',short:'Frag',throwK:'frag',count:2,color:0xd29a3a},
@@ -918,8 +918,8 @@ resetInv();
 let cur=0,prevW=0,nextFire=0,reloadUntil=0,swapUntil=0,scoped=false,firing=false,kickT=0,swingT=9,throwT=9;
 const CFG0={sens:1,fov:75,invert:false,vol:.8,gfx:TOUCH?'low':'medium',perf:false,dynres:true,tbs:1,tads:1,lfire:true,aimMode:'auto',dblAim:true};const cfg=Object.assign({},CFG0,store.get('cfg',{}));
 // feel state: view recoil, viewmodel spring, sway, aim-down-sights, breath, sprint, landing
-const RC={p:0,y:0};let vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,swayY=0,mouseDX=0,mouseDY=0,breath=1,breathOut=false,landDip=0,camBob=0,stepPh=0,reloadStage=0;
-const ADS={carbine:[0,-.0885,-.3],rail:[0,-.1,-.28]};
+const RC={p:0,y:0};let bloom=0,crossGap=-1,vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,swayY=0,mouseDX=0,mouseDY=0,breath=1,breathOut=false,landDip=0,camBob=0,stepPh=0,reloadStage=0;
+const ADS={carbine:[0,-.094,-.3],rail:[0,-.1,-.28]};
 let vmMag=null,vmMagRest=null,muzzleFx=null,vmHandL=null,vmHandLRest=null;
 const gloveM=M(0x23262a,.85,.05),sleeveM=M(0x5b626b,.82,.05),cuffM=M(0x3a3f45,.7,.2);
 function vmHand(x,y,z,rx,ry,rz,len=.4,curl=.9){ // gloved hand with cuff and sleeve; the sleeve runs back toward the camera
@@ -933,6 +933,8 @@ const vm=new THREE.Group();camera.add(vm);
 const flash=new THREE.PointLight(0xffc27a,0,6);camera.add(flash);flash.position.set(.26,-.2,-.9);
 const flashTex=canvasTex((g,s)=>{g.translate(s/2,s/2);for(let i=0;i<7;i++){g.rotate(Math.PI*2/7);const gr=g.createLinearGradient(0,0,s/2,0);gr.addColorStop(0,'rgba(255,240,200,1)');gr.addColorStop(1,'rgba(255,150,60,0)');g.fillStyle=gr;g.beginPath();g.moveTo(0,-s*.05);g.lineTo(s/2,0);g.lineTo(0,s*.05);g.fill()}const r=g.createRadialGradient(0,0,0,0,0,s*.22);r.addColorStop(0,'rgba(255,250,230,1)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(-s/2,-s/2,s,s)},128);
 let muzzleZ=-.45;
+const reticleTex=canvasTex((g,s)=>{g.clearRect(0,0,s,s);g.strokeStyle='rgba(255,60,40,.95)';g.lineWidth=s*.045;g.beginPath();g.arc(s/2,s/2,s*.36,0,Math.PI*2);g.stroke();g.fillStyle='rgba(255,70,50,1)';g.beginPath();g.arc(s/2,s/2,s*.06,0,Math.PI*2);g.fill()},64);
+const reticle=new THREE.Sprite(new THREE.SpriteMaterial({map:reticleTex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,opacity:0}));reticle.position.set(0,0,-1);reticle.scale.setScalar(.03);reticle.renderOrder=999;reticle.visible=false;camera.add(reticle);
 function buildVM(){
   while(vm.children.length)vm.remove(vm.children[0]);vmMag=null;vmHandL=null;
   const w=W[cur],steel=M(0x34383e,.42,.7),poly=M(0x1d2024,.8,.1),tan=M(0x7a6a52,.75,.1),lens=M(0x0c1a26,.08,.9),led=new THREE.MeshBasicMaterial({color:0x9fe8c0,toneMapped:false});
@@ -940,9 +942,9 @@ function buildVM(){
   if(w.id==='carbine'){
     add(new THREE.BoxGeometry(.085,.1,.36),steel,0,0,0);add(new THREE.BoxGeometry(.075,.085,.26),poly,0,-.005,-.29);
     add(new THREE.CylinderGeometry(.017,.017,.2,10),steel,0,.012,-.5,Math.PI/2);add(new THREE.CylinderGeometry(.026,.026,.06,10),poly,0,.012,-.6,Math.PI/2);
-    vmMag=add(new THREE.BoxGeometry(.055,.16,.075),poly,0,-.12,-.07,.22);add(new THREE.BoxGeometry(.05,.12,.06),poly,0,-.1,.11,.35);add(new THREE.SphereGeometry(.0026,8,6),new THREE.MeshBasicMaterial({color:0xff3020,toneMapped:false}),0,.09,-.072);
+    vmMag=add(new THREE.BoxGeometry(.055,.16,.075),poly,0,-.12,-.07,.22);add(new THREE.BoxGeometry(.05,.12,.06),poly,0,-.1,.11,.35);
     add(new THREE.BoxGeometry(.06,.07,.2),poly,0,-.01,.27);add(new THREE.BoxGeometry(.02,.012,.3),steel,0,.058,-.05);
-    add(new THREE.BoxGeometry(.05,.05,.09),poly,0,.09,-.02);add(new THREE.CylinderGeometry(.018,.018,.005,12),lens,0,.09,-.068,Math.PI/2);
+    add(new THREE.BoxGeometry(.064,.018,.1),poly,0,.061,-.03);add(new THREE.BoxGeometry(.006,.05,.014),poly,-.029,.094,-.065);add(new THREE.BoxGeometry(.006,.05,.014),poly,.029,.094,-.065);add(new THREE.BoxGeometry(.064,.007,.05),poly,0,.1225,-.05);add(new THREE.PlaneGeometry(.052,.05),new THREE.MeshBasicMaterial({color:0x7fffd0,transparent:true,opacity:.07,depthWrite:false,toneMapped:false}),0,.094,-.064);
     add(new THREE.BoxGeometry(.03,.018,.004),led,.044,.02,.04);muzzleZ=-.63;
     vmHand(.005,-.13,.14,-.35,-.12,-.1,.42);vmHandL=vmHand(-.01,-.06,-.3,-.25,.55,.25,.55,1.2)}
   else if(w.id==='rail'){
@@ -967,14 +969,14 @@ function switchTo(i){if(i<0||i>=W.length||i===cur)return;prevW=cur;cur=i;reloadU
 function startReload(){const w=W[cur],s=inv[w.id];if(!w.mag||reloadUntil||s.ammo>=w.mag||s.res<=0||P.dead)return;reloadUntil=NOW+w.reload;reloadStage=0;scoped=false;sfx('reload')}
 function aimDir(spread){
   const d=V();camera.getWorldDirection(d);
-  if(spread>0){const right=V(1,0,0).applyQuaternion(camera.quaternion),up=V(0,1,0).applyQuaternion(camera.quaternion);d.addScaledVector(right,rand(-spread,spread)).addScaledVector(up,rand(-spread,spread)).normalize()}
+  if(spread>0){const right=V(1,0,0).applyQuaternion(camera.quaternion),up=V(0,1,0).applyQuaternion(camera.quaternion);const r=spread*Math.sqrt(Math.random()),t=Math.random()*Math.PI*2;d.addScaledVector(right,Math.cos(t)*r).addScaledVector(up,Math.sin(t)*r).normalize()}
   return d;
 }
 function targets(){const t=solidMeshes.slice();if(botsOn)for(const b of bots)if(!b.dead)t.push(...b.av.parts);for(const r of remotes.values())if(r.visible)t.push(...r.av.parts);return t}
 function muzzlePos(){return vm.localToWorld(V(0,0,muzzleZ))}
 function curSpread(w){
   const moving=Math.hypot(P.vel.x,P.vel.z)>1;let s=w.spread;
-  if(w.id==='rail')s=adsT>.9?(moving?.02:0):.045;else{if(moving)s+=.012;s*=1-adsT*.65}
+  if(w.id==='rail')s=adsT>.9?(moving?.02:0):.045;else{if(w.auto)s+=bloom;if(moving)s+=.012;s*=1-adsT*.65}
   if(!P.onGround)s+=.05;if(P.stance===1)s*=.7;if(P.stance===2)s*=.5;return s;
 }
 function fireGun(w){
@@ -986,7 +988,7 @@ function fireGun(w){
   const sid=++shotSeq;
   if(hit&&hit.object.userData.av){const head=hit.object.userData.head;damageAv(hit.object.userData.av,Math.round(w.dmg*(head?w.head:1)),w.id,head,{o,d,s:sid})}
   else if(hit){impact(hit.point);if(hit.face)mark(hit.point,hit.face.normal.clone().transformDirection(hit.object.matrixWorld).normalize(),w.id==='rail'?.16:.09)}
-  if(w.id==='carbine')ejectCase();
+  if(w.id==='carbine'){ejectCase();bloom=Math.min(.018,bloom+.0032)}
   lastShot={n:sid,o:[r2(o.x),r2(o.y),r2(o.z)],d:[r2(d.x),r2(d.y),r2(d.z)],l:r2(o.distanceTo(end)),w:WI[w.id]};
   sfx(w.id);flash.intensity=3;kickT=1;if(botsOn)botsHear(o,w.id==='rail'?60:42);
   const st=P.stance===2?.45:P.stance===1?.75:1,ad=1-adsT*.3;
@@ -1027,7 +1029,10 @@ function weaponUpdate(dt){
   kickT=Math.max(0,kickT-dt*8);swingT+=dt;throwT+=dt;flash.intensity=Math.max(0,flash.intensity-dt*40);
   if(muzzleFx&&muzzleFx.visible&&NOW-(muzzleFx.userData.t||0)>.045)muzzleFx.visible=false;
   // view recoil recovers toward zero (slower while the trigger is held)
-  const rec=firing&&w.auto?2.5:8;RC.p*=Math.exp(-dt*rec);RC.y*=Math.exp(-dt*rec);
+  const rec=firing&&w.auto?2.5:8;RC.p*=Math.exp(-dt*rec);RC.y*=Math.exp(-dt*rec);bloom*=Math.exp(-dt*(firing?1.5:7));
+  // crosshair gap shows where shots can land right now
+  {const sp=w.melee||w.throwK?0:curSpread(w),px=Math.tan(sp)/Math.tan(camera.fov*Math.PI/360)*(innerHeight/2),g=Math.round(clamp(px,4,30)*2)/2;
+   if(g!==crossGap){crossGap=g;const c=36,e=7;$('crossLines').setAttribute('d','M'+c+' '+(c-g-e)+'v'+e+'M'+c+' '+(c+g)+'v'+e+'M'+(c-g-e)+' '+c+'h'+e+'M'+(c+g)+' '+c+'h'+e)}}
   // weapon spring
   vkv+=(-260*vk-24*vkv)*dt;vk+=vkv*dt;
   // aim down sights
@@ -1052,6 +1057,7 @@ function weaponUpdate(dt){
   vm.rotation.set(rrx+vk*(w.id==='rail'?.09:.05)+swayY+(w.melee&&swingT<.3?-Math.sin(swingT/.3*Math.PI)*1.1:0)-sp*.25,swayX+sp*.55,rz+swayX*.6+(w.melee&&swingT<.3?Math.sin(swingT/.3*Math.PI)*.6:0)+sp*.15);
   if(w.melee&&swingT>=.3)vm.rotation.set(-.15-sp*.25,.15+sp*.55,.2);
   vm.visible=!(adsT>.92&&w.id==='rail')&&!P.dead;
+  {const ro=w.id==='carbine'&&!P.dead?clamp((adsT-.6)/.35,0,1):0;reticle.visible=ro>0;reticle.material.opacity=ro}
   const fov=cfg.fov+((w.id==='rail'?20:cfg.fov*.74)-cfg.fov)*a;
   if(Math.abs(camera.fov-fov)>.05){camera.fov=fov;camera.updateProjectionMatrix()}
 }
@@ -1294,8 +1300,8 @@ function bindKey(action,code){if(KB_RESERVED.test(code))return false;const other
 function renderKB(){const el=$('kbList');el.textContent='';for(const a of Object.keys(KB0)){const l=document.createElement('span');l.textContent=KB_LABEL[a];
   const b=btn(binding===a?'Press a key':keyName(KB[a]),binding===a?'wait':'',()=>{binding=binding===a?null:a;renderKB()});b.setAttribute('aria-label',KB_LABEL[a]+': '+keyName(KB[a]));el.append(l,b)}}
 function renderKeysHelp(){const el=$('keysHelp');el.textContent='';const n=keyName;
-  if(TOUCH){for(const[k,v]of[['Left thumb','Move · the stick appears where you touch · push fully forward to sprint'],['Right thumb','Drag anywhere on the right to look · drag a Fire button to aim while shooting'],['Fire','Big button on the right, a second one on the left for two thumb shooting'],['Aim','Tap to aim down sights, tap again to stop · hold with the sniper to steady'],['Buttons','Jump, crouch, prone, reload, frag and smoke sit around the right thumb'],['Weapons','Tap Rifle, Sniper or Blade at the bottom'],['Score','Hold to see the scoreboard'],['Settings','Change look speed, button size and the left fire button']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}return}
-  for(const[k,v]of[[n(KB.fwd)+n(KB.left)+n(KB.back)+n(KB.right),'Move · '+n(KB.sprint)+' sprint'],[n(KB.jump),'Jump (land on crates and platforms)'],[n(KB.crouch)+' / '+n(KB.prone),'Crouch / lie prone (press again to stand)'],['Mouse','Fire · right button aims (tap to stay aimed, hold to aim while held)'],['Trackpad','Two-finger click or Ctrl+click aims · double-click zooms the sniper · pinch out to zoom, in to stop · '+n(KB.aim)+' aims too'],['1 to 5','Rifle, sniper, blade, frag, smoke · wheel or '+n(KB.swap)+' also switch'],[n(KB.reload)+' · Tab','Reload · scoreboard']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}}
+  if(TOUCH){for(const[k,v]of[['Left thumb','Move · the stick appears where you touch · push fully forward to sprint'],['Right thumb','Drag anywhere on the right to look · drag a Fire button to aim while shooting'],['Fire','Big button on the right, a second one on the left for two thumb shooting'],['Aim','Tap to aim down sights, tap again to stop · hold with the sniper to steady'],['Buttons','Jump, crouch, prone, reload, frag and smoke sit around the right thumb'],['Weapons','Tap Auto (the auto rifle), Sniper or Blade at the bottom'],['Score','Hold to see the scoreboard'],['Settings','Change look speed, button size and the left fire button']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}return}
+  for(const[k,v]of[[n(KB.fwd)+n(KB.left)+n(KB.back)+n(KB.right),'Move · '+n(KB.sprint)+' sprint'],[n(KB.jump),'Jump (land on crates and platforms)'],[n(KB.crouch)+' / '+n(KB.prone),'Crouch / lie prone (press again to stand)'],['Mouse','Fire · right button aims (tap to stay aimed, hold to aim while held)'],['Trackpad','Two-finger click or Ctrl+click aims · double-click zooms the sniper · pinch out to zoom, in to stop · '+n(KB.aim)+' aims too'],['1 to 5','Auto rifle, sniper, blade, frag, smoke · wheel or '+n(KB.swap)+' also switch'],[n(KB.reload)+' · Tab','Reload · scoreboard']]){const b=document.createElement('b');b.textContent=k;const s=document.createElement('span');s.textContent=v;el.append(b,s)}}
 /* settings panel */
 function saveCfg(){store.set('cfg',cfg)}
 function syncSettings(){$('sSens').value=cfg.sens;$('oSens').textContent=(+cfg.sens).toFixed(2);$('sFov').value=cfg.fov;$('oFov').textContent=cfg.fov+'°';$('sInv').checked=!!cfg.invert;
@@ -1345,7 +1351,7 @@ const TB=[ // base layout at size 100%: r or l and b are px from the right or le
   {k:'nade',label:'Frag',r:112,b:156,s:46},{k:'smoke',label:'Smoke',r:172,b:136,s:42},
   {k:'lfire',label:'Fire',l:26,b:130,s:62},
   {k:'pause',label:'II',r:10,t:8,s:44,sq:1},{k:'score',label:'Score',r:70,t:8,s:52,sq:1},
-  {k:'w0',label:'Rifle',wb:0},{k:'w1',label:'Sniper',wb:1},{k:'w2',label:'Blade',wb:2}];
+  {k:'w0',label:'Auto',wb:0},{k:'w1',label:'Sniper',wb:1},{k:'w2',label:'Blade',wb:2}];
 const T_={stick:null,look:new Map(),btn:new Map(),mx:0,my:0,sprint:false,breath:false,aimTap:false,aimT:0,shown:false,els:{},rects:{},sc:1,sa:{t:0,r:0,b:0,l:0},wcur:-1};
 if(TOUCH){const L=$('touch');for(const b of TB){const e=document.createElement('div');e.className='tb'+(b.k==='fire'||b.k==='lfire'?' fire':'')+(b.sq?' sq':'')+(b.wb!=null?' wb':'');e.dataset.t=b.k;e.textContent=b.label;L.appendChild(e);T_.els[b.k]=e}
   $('pauseH').textContent='Tap to play';$('needs').textContent='Phone detected: play in landscape mode, holding your phone sideways. The game goes full screen when you tap, where your browser allows it.';$('pauseSub').textContent='Left thumb moves, right thumb looks and fires. Pause is at the top right.';$('lookH').textContent='Look';$('sSens').previousElementSibling.textContent='Look speed';
@@ -1891,7 +1897,7 @@ function playerUpdate(dt){
 requestAnimationFrame(frame);
 
 // test hooks (harmless): lets an automated check read state
-window.__vl={NAV_N,NAV_O,HALF,SPAWNS,SUITS,makeAvatar,get myChar(){return myChar},AIM,canAim,get stepBufs(){return stepBufs},get landBufs(){return landBufs},get envMap(){return envMap},blocked,groundAt,MINI,placeButtons,IOS,STANDALONE,quickNade,scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los,TOUCH,TB,T_,get touchPlay(){return touchPlay},get firing(){return firing},nextWeapon,stickRest};
+window.__vl={NAV_N,NAV_O,HALF,SPAWNS,SUITS,makeAvatar,get myChar(){return myChar},AIM,canAim,get stepBufs(){return stepBufs},get landBufs(){return landBufs},get envMap(){return envMap},blocked,groundAt,MINI,placeButtons,IOS,STANDALONE,quickNade,scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},get bloom(){return bloom},reticle,curSpread,aimDir,RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los,TOUCH,TB,T_,get touchPlay(){return touchPlay},get firing(){return firing},nextWeapon,stickRest};
 }
 </script>
 </body>
