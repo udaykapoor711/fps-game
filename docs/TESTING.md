@@ -4,7 +4,7 @@
 
 `cd tests && npm install && npm test` runs the real `index.html` in jsdom (Node 22, jsdom 24.1.3) with a stub WebGL renderer, a stub Web Audio context and a mock PeerJS broker that links several pages in one process.
 
-Latest run on the `aimfix` branch, all passing:
+Latest run on the `models3d` branch, all passing:
 
 | Suite | Checks | What it covers |
 |---|---|---|
@@ -19,8 +19,9 @@ Latest run on the `aimfix` branch, all passing:
 | mobile | 46 | touch mode, phone-detected landscape message, full screen on first tap, iPhone home screen tip, move stick, look drag, both fire buttons, weapon tabs, every button, aim look speed, button size and left fire settings, two thumbs at once, pause, portrait pause, layout at 10 screen sizes and 3 button sizes, app manifest |
 | round2 | 56 | four suits and robot drones with the same hit zones, suit choice shared with other players, the 128 m map (hangars with doorways, container yards, walls with doors, raised walkways, spawns clear and inside the edge), cover blocking sight lines, walkway sight lines, aim by right click tap or hold, Ctrl+click, sniper double click, E key, trackpad pinch, two finger scroll that no longer switches weapons by accident, footstep variations, reflections, no errors |
 | aim | 19 | the auto rifle's name, nothing solid covering the middle of the sight, the red dot exactly on the bullet line, aimed shots landing under the dot (also on a wall), hip shots landing inside the crosshair gap, spread growing while spraying with the crosshair opening to match and settling after, shots following recoil, the sniper keeping its scope |
+| models | 33 | the 3D body and guns load (three files), a model for every suit and the drone, your suit turning on the menu and changing when you pick another, the same 11 hit zones with the model's head on the head zone standing, crouching and lying down, idle, run and crouch walk blending, the right gun for the weapon held, opponents falling when eliminated, the real rifle in first person with nothing covering the sight, sleeves in your suit colour, your own suit falling when you go down, the settings switch, and the game playing on with the built-in figures if the model files can't load |
 
-Total: 339 checks.
+Total: 372 checks.
 
 The net suite depends on real timers. Its reconnect check used to look once, 0.3 s after the drop, and could miss the message when the test reconnected faster than that; it now watches for the message during that time.
 
@@ -28,12 +29,16 @@ The net suite depends on real timers. Its reconnect check used to look once, 0.3
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| index.html | 187 KB | 64 KB |
+| index.html | 206 KB | 71 KB |
 | vendor/three.min.js (r128) | 603 KB | 149 KB |
 | vendor/peerjs.min.js (1.5.4) | 93 KB | 25 KB |
-| Total | 883 KB | about 238 KB |
+| vendor/GLTFLoader.js + SkeletonUtils.js | 106 KB | 24 KB |
+| assets/trooper.glb (animated body) | 659 KB | 327 KB |
+| assets/rifle.glb + sniper.glb | 165 KB | 38 KB |
+| assets/arena.glb + arena-crates.jpg (arena pieces) | 408 KB | 134 KB |
+| Total | about 2.2 MB | about 770 KB |
 
-There are no image, model or audio files: textures and sounds are generated in the browser at start.
+The 3D models and arena pieces load after the menu is already showing, so the game starts as fast as before; the built-in figures and plain boxes are used until the models arrive, and for good if they fail to load or are turned off in Settings. Turning the models off skips their download. Textures and sounds are still generated in the browser.
 
 ## Draw calls (counted in the test page)
 
@@ -42,7 +47,10 @@ A practice round with three bots drew about 311 objects before phase 7 and about
 ## What these tests cannot measure
 
 - Frame rate and frame time. This environment has no GPU and no real browser, so the 60 FPS laptop and 30 FPS low-end targets are not measured. Use the Show performance switch in settings during play to read FPS, frame time, draw calls and resolution.
-- How it looks: lighting, shadows, materials, the planet, effects.
+- How it looks: lighting, shadows, materials, the planet, effects, and how the 3D characters' animations look in motion.
+- How the 3D characters affect frame rate on phones. Each one is a skinned model of about 14,000 triangles plus armour; a full room of 5 players is about 75,000 extra triangles.
+- How the 3D arena affects frame rate on phones. It adds about 227,000 triangles in about 60 draw calls (walls, pillars, containers and crates), drawn in four map quarters so the ones behind you are skipped. If a phone struggles, turning off "3D models" in Settings goes back to the plain boxes.
+- How the arena pieces look under the game's real lighting and shadows. The pictures sent so far come from a simple software renderer.
 - How it sounds through real speakers or headphones.
 - Pointer lock, fullscreen and audio start rules in each real browser.
 - Real network conditions between two homes. PeerJS uses its free public signalling server and public STUN; some strict networks (some offices, schools, mobile carriers) block direct peer connections, and there is no relay (TURN) server.
