@@ -59,6 +59,7 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(A.bytes<600e3,'the arena file stays under 600 KB ('+(A.bytes/1024).toFixed(0)+' KB)');
   check(A.group&&A.group.visible&&A.group.parent===v.scene,'the arena pieces are shown');
   check(A.hide.length>0&&A.hide.every(o=>!o.visible),'the plain boxes they replace are hidden ('+A.hide.length+' meshes)');
+  check(A.show.length>0&&A.show.every(o=>o.visible)&&A.show.reduce((n,o)=>n+o.geometry.index.count,0)>0,'the plain boxes that are not dressed (floors, stairs, low walls, lifts) are still drawn');
   const dressed=v.solidMeshes.filter(o=>o.userData&&o.userData.dr);const kinds={};dressed.forEach(o=>kinds[o.userData.dr]=(kinds[o.userData.dr]||0)+1);
   check(kinds.wall>40&&kinds.pillar>=20&&kinds.cont>20&&kinds.crate>20,'walls, pillars, containers and small crates are all dressed ('+JSON.stringify(kinds)+')');
   check(A.tris<260e3&&A.meshes<120,'the arena adds '+(A.tris/1000).toFixed(0)+'k triangles in '+A.meshes+' draw calls');
@@ -136,7 +137,7 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   const F=await open('F',{fail:true});const vf=F.w.__vl;await waitModels(vf);
   check(!vf.MDL.ready&&!!vf.MDL.fail,'when the model files can\'t be downloaded the game notices');
   for(let i=0;i<30&&!vf.ARENA.fail;i++)await sleep(100);
-  check(!vf.ARENA.ready&&!!vf.ARENA.fail&&vf.solidMeshes.filter(o=>o.userData.dr&&o.userData.merged===undefined).length>=0&&F.w.THREE&&vf.scene.children.filter(o=>o.isMesh&&o.userData.dr&&o.visible).length>0,'when the arena file can\'t be downloaded the plain boxes stay');
+  check(!vf.ARENA.ready&&!!vf.ARENA.fail&&!vf.ARENA.group&&vf.scene.children.some(o=>o.isMesh&&o.visible&&o.userData.src&&o.userData.src.some(s=>s.userData.dr)),'when the arena file can\'t be downloaded the plain boxes stay');
   check(JSON.stringify(vf.solids)===solidsWith,'the walls, cover and crates you bump into and shoot are exactly the same with or without the arena models ('+vf.solids.length+' boxes)');
   $(F,'soloBtn').click();await sleep(500);const bf=vf.bots[0];
   check(!bf.av.m&&bf.av.fig.visible&&bf.av.parts.length===11,'and plays on with the blocky figures and the same hit zones');
