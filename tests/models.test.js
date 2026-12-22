@@ -70,7 +70,7 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   const solidsWith=JSON.stringify(v.solids);
   // menu: your own suit turning beside the menu
   await sleep(300);const sf=v.showFig;
-  check(sf&&sf.group.visible&&sf.group.parent===v.camera,'on the menu your chosen suit stands beside the menu card');
+  check(sf&&sf.group.visible&&sf.group.parent===v.menuCam,'on the menu your chosen suit stands beside the menu card');
   const r0=sf.group.rotation.y;await sleep(400);check(v.showFig.group.rotation.y>r0,'the menu suit turns slowly so you see it from all sides');
   check(sf.ch===v.myChar,'the menu shows the suit you picked');
   const cards=[...D.d.querySelectorAll('[data-ch]')];const other=cards.find(c=>+c.dataset.ch!==v.myChar);

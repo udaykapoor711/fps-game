@@ -339,7 +339,12 @@ scene.background=new THREE.Color(0xc9d8e6);
 const camera=new THREE.PerspectiveCamera(75,1,0.05,2400);
 camera.rotation.order='YXZ';
 scene.add(camera);
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+// the home screen has a plain dark backdrop of its own: the office is only drawn once a match starts
+const menuScene=new THREE.Scene(),menuCam=new THREE.PerspectiveCamera(75,1,.05,100);menuScene.add(menuCam);
+menuScene.background=new THREE.Color(0x111317);{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');if(g&&g.createRadialGradient){const r=g.createRadialGradient(170,110,10,150,128,190);r.addColorStop(0,'#2a2e35');r.addColorStop(1,'#0d0f12');g.fillStyle=r;g.fillRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;menuScene.background=t}} // a soft dark spotlight behind your character
+menuScene.add(new THREE.HemisphereLight(0xf4f1ec,0x1b1d22,.75));{const k=new THREE.DirectionalLight(0xfff3e6,1.4);k.position.set(-2,4,3);menuCam.add(k);k.target.position.set(0,0,-3);menuCam.add(k.target);
+  const r=new THREE.DirectionalLight(0xbfd4ff,.7);r.position.set(3,2,-6);menuCam.add(r);r.target.position.set(0,0,-3);menuCam.add(r.target)}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();menuCam.aspect=camera.aspect;menuCam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 const HALF=64; // the deck runs from -HALF to +HALF metres on x and z (inner wall faces at HALF-1)
 const SUN_DIR=new THREE.Vector3(.62,.5,.36).normalize();
@@ -466,7 +471,7 @@ function box(x,z,w,d,h,y=0,col=0xc9ccd1,kind='hull'){
   m.castShadow=m.receiveShadow=true;m.userData.st=1;m.userData.sz=[w,h,d];m.userData.col=col;
   m.userData.small=kind==='crate'&&w===2&&d===2;if(rack)m.userData.kd='rack'; // small ones are cubicle pods: the 3D models put a desk, screen and chair in them
   scene.add(m);solidMeshes.push(m);
-  solids.push({x0:x-w/2,x1:x+w/2,y0:y,y1:y+h,z0:z-d/2,z1:z+d/2});
+  solids.push({x0:x-w/2,x1:x+w/2,y0:y,y1:y+h,z0:z-d/2,z1:z+d/2,k:kind});
   return m;
 }
 function deco(geo,mat,x,y,z,cast=true){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;m.userData.st=1;scene.add(m);return m}
@@ -675,13 +680,15 @@ function segSphere(a,b,c,r){const ab=b.clone().sub(a),t=clamp(c.clone().sub(a).d
 function los(a,b){const d=b.clone().sub(a),len=d.length();ray.set(a,d.normalize());ray.far=len-.3;if(ray.intersectObjects(solidMeshes,false).length)return false;for(const s of smokes)if(s.rad>1&&segSphere(a,b,s.pos,s.rad*.85))return false;return true}
 
 /* ---------- audio ---------- */
-// everything is synthesized: no sound files, nothing to license
+// gunfire, gun handling and footsteps are real recordings (assets/sounds.mp3, public domain, see CREDITS.md); the rest is synthesized,
+// and the synthesized versions stand in for the recordings until they have loaded or if they cannot load
 let AC=null,noiseBuf=null,master=null,verbIn=null,amb=null;const sndCount={};
-function initAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=cfg.vol;master.connect(AC.destination);noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;try{makeFootsteps()}catch(e){stepBufs=landBufs=null}
+function initAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=cfg.vol;if(AC.createDynamicsCompressor){const lim=AC.createDynamicsCompressor();lim.threshold.value=-6;lim.knee.value=3;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.25;master.connect(lim);lim.connect(AC.destination);SND.lim=lim}else master.connect(AC.destination); // a limiter at the end, so a burst of overlapping shots never clips
+  noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;try{makeFootsteps()}catch(e){stepBufs=landBufs=null}
   if(AC.createConvolver){ // a short metal-room echo for gunfire and blasts, built from decaying noise
     const len=Math.floor(AC.sampleRate*1.4),ir=AC.createBuffer(2,len,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let k=0;k<x.length;k++)x[k]=(Math.random()*2-1)*Math.pow(1-k/x.length,3.2)}
     const cv=AC.createConvolver();cv.buffer=ir;const wet=AC.createGain();wet.gain.value=.28;cv.connect(wet);wet.connect(master);verbIn=cv}}
-  AC.resume&&AC.resume()}catch(e){AC=null}}
+  AC.resume&&AC.resume();sndDecode()}catch(e){AC=null}}
 /* footsteps: six recorded-style variations are synthesized once when sound starts. Each step is a heel strike then the toe a few
    hundredths of a second later: the low thump of a boot on deck plate, a short ring of the metal, rubber and grit scuffing, and a faint
    rattle of kit. Steps pick a different variation each time, with a small change in pitch and level, so no two sound alike. */
@@ -703,6 +710,44 @@ function makeFootsteps(){const r=(a,b)=>a+Math.random()*(b-a);stepBufs=[];landBu
     landBufs.push(synthFoot(.5,[{t:.004,f:r(58,72),a:1.4,r:ring,m:1.3,g:.18,sc:.03},{t:.004+r(.012,.03),f:r(62,80),a:1.2,r:ring*1.07,m:1.1,g:.2,sc:.04}],{t:.02,a:2,c:r(.05,.1),f:r(2200,3400)}))}}
 function playFoot(list,vol,o){if(!AC||!list||!list.length||vol<.003)return;let i=Math.random()*list.length|0;if(list===stepBufs&&i===lastStep)i=(i+1)%list.length;if(list===stepBufs)lastStep=i;
   const s=AC.createBufferSource();s.buffer=list[i];if(s.playbackRate)s.playbackRate.value=.92+Math.random()*.16;const g=AC.createGain();g.gain.value=vol*(.85+Math.random()*.3);s.connect(g);g.connect(o||master||AC.destination);s.start()}
+/* recorded sounds: one small file holding every clip, fetched while the menu shows and decoded once sound has started
+   (browsers only start sound after the first tap or click). Each clip is cut out of it, from its first sound. */
+const SND={map:{"ar_own":[[0.12,1.1],[1.34,1.1],[2.56,1.1]],"ar_near":[[3.78,1.1],[5.0,1.1],[6.22,1.1]],"ar_far":[[7.44,1.6],[9.16,1.6]],"sn_own":[[10.88,1.8],[12.8,1.8]],"sn_near":[[14.72,1.8],[16.64,1.8]],"sn_far":[[18.56,2.2],[20.88,2.2]],"ar_magout":[[23.2,0.7279]],"ar_magin":[[24.0479,0.4995]],"ar_rack":[[24.6674,1.2599]],"ar_dry":[[26.0473,0.3322]],"sn_magout":[[26.4995,0.6195]],"sn_magin":[[27.239,0.5901]],"sn_bolt":[[27.9491,1.0817]],"step_floor":[[29.1508,0.0607],[29.3315,0.0663],[29.5178,0.0655],[29.7033,0.0517],[29.875,0.0534]],"step_carpet":[[30.0484,0.0795],[30.248,0.0867],[30.4547,0.0867],[30.6614,0.0702],[30.8516,0.0702]],"step_wood":[[31.0417,0.058],[31.2197,0.0606],[31.4003,0.0635],[31.5838,0.0488],[31.7526,0.0554]]},raw:null,clip:{},ready:false,fail:false,dec:false,last:{},gun:[]};
+let sndDist=0,sndAt=null;
+function sndFetch(){if(SND.raw||SND.fail||!window.fetch)return;fetch('assets/sounds.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error('sounds '+r.status))).then(b=>{SND.raw=b;sndDecode()}).catch(()=>{SND.fail=true})}
+function sndDecode(){if(!AC||!SND.raw||SND.dec||!AC.decodeAudioData)return;SND.dec=true;
+  const ok=buf=>{try{const sr=buf.sampleRate,x=buf.getChannelData(0);
+      for(const k in SND.map)SND.clip[k]=SND.map[k].map(([t,l])=>{const a=Math.max(0,Math.floor((t-.03)*sr)),b=Math.min(x.length,a+Math.floor(.15*sr));let pk=0;for(let i=a;i<Math.min(x.length,a+Math.floor((l+.05)*sr));i++)pk=Math.max(pk,Math.abs(x[i]));
+        let st=a;for(let i=a;i<b;i++)if(Math.abs(x[i])>pk*.04){st=Math.max(a,i-Math.floor(.003*sr));break} // skip the decoder's lead-in: start where the sound starts
+        const n=Math.min(Math.floor(l*sr),x.length-st),c=AC.createBuffer(1,n,sr);c.getChannelData(0).set(x.subarray(st,st+n));return c});
+      SND.ready=true}catch(e){SND.fail=true}},
+    bad=()=>{SND.fail=true};
+  try{const pr=AC.decodeAudioData(SND.raw.slice(0),ok,bad);if(pr&&pr.catch)pr.catch(bad)}catch(e){SND.fail=true}}
+// play one clip: a different take each time where there are several, never the same one twice running, with a small change in pitch and level
+function sPlay(name,vol,o,rate=1,wet=0,at=0,gun=false){const L=SND.clip[name];if(!SND.ready||!L||!L.length||vol<.003)return false;let i=Math.random()*L.length|0;if(L.length>1&&i===SND.last[name])i=(i+1)%L.length;SND.last[name]=i;
+  const s=AC.createBufferSource();s.buffer=L[i];if(s.playbackRate)s.playbackRate.value=rate;const g=AC.createGain();g.gain.value=vol;s.connect(g);g.connect(o||master||AC.destination);
+  if(wet&&verbIn){const w=AC.createGain();w.gain.value=wet;g.connect(w);w.connect(verbIn)}s.start(AC.currentTime+at);
+  if(gun){SND.gun.push({s,g});while(SND.gun.length>12){const v=SND.gun.shift();try{v.g.gain.setTargetAtTime(0,AC.currentTime,.015);v.s.stop(AC.currentTime+.08)}catch(e){}}} // long full-auto bursts: the oldest tails fade out
+  sndCount['rec:'+name]=(sndCount['rec:'+name]||0)+1;return true}
+// what is underfoot: the pale walkway floor, the carpet under the desks, or a hollow top (desk tops, cabinets, keyboards, boxes) that sounds like wood; chair seats are fabric like carpet
+function surfAt(p){const y=p.y;if(y>.3){let best=null;for(const q of solids)if(p.x>q.x0-.1&&p.x<q.x1+.1&&p.z>q.z0-.1&&p.z<q.z1+.1&&q.y1<=y+.2&&(!best||q.y1>best.y1))best=q;
+    if(best){const k=best.k;return k==='fab'?'carpet':k==='metal'?'floor':'wood'}}
+  const ax=Math.abs(p.x);return ax>11&&ax<63&&Math.abs(p.z)<52?'carpet':'floor'}
+function recSfx(k,vol,o){ // the recorded version of a sound, if it has loaded; false means play the synthesized one
+  if(!SND.ready)return false;const own=!o&&!sndAt,d=own?0:sndDist,rnd=(a,b)=>a+Math.random()*(b-a);
+  if(k==='carbine'||k==='rail'){const g=k==='carbine'?'ar':'sn',r=rnd(.97,1.03);
+    if(own){sPlay(g+'_own',(k==='rail'?.95:.78)*vol,null,r,.16,0,true);if(k==='rail')sPlay('sn_bolt',.5,null,rnd(.98,1.02),0,.42);return true} // the sniper is bolt action: work the bolt after each shot
+    if(d<30)return sPlay(g+'_near',.95*vol,o,r,.12,0,true);return sPlay(g+'_far',1.6*vol,o,r,.18,0,true)}
+  const wid=own?W[cur].id:'carbine',g=wid==='rail'?'sn':'ar';
+  if(k==='magout')return sPlay(g+'_magout',.7*vol,o,rnd(.98,1.03));
+  if(k==='magin')return sPlay(g+'_magin',.75*vol,o,rnd(.98,1.03));
+  if(k==='rack')return sPlay(g==='sn'?'sn_bolt':'ar_rack',.7*vol,o,rnd(.98,1.03));
+  if(k==='reload')return true; // the magazine coming out is the first sound of a reload
+  if(k==='empty')return sPlay('ar_dry',.6,o,rnd(.97,1.04));
+  if(k==='step'||k==='land'){const surf='step_'+surfAt(sndAt||P.pos);
+    if(k==='step')return sPlay(surf,.55*vol,o,rnd(.93,1.07));
+    sPlay(surf,.8*vol,o,rnd(.8,.88));return sPlay(surf,.6*vol,o,rnd(.84,.92),0,.045)} // landing: both feet, heavier
+  return false}
 function env(vol,dur,out,wet){const g=AC.createGain();g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0005,AC.currentTime+dur);g.connect(out||master||AC.destination);if(wet&&verbIn)g.connect(verbIn);return g}
 function noise(dur,freq,vol,type='lowpass',o,wet,at=0){if(!AC||vol<.003)return;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type=type;f.frequency.value=freq;s.connect(f);f.connect(env(vol,dur+at,o,wet));s.start(AC.currentTime+at);s.stop(AC.currentTime+at+dur)}
 function tone(f0,f1,dur,vol,type='square',o,wet){if(!AC||vol<.003)return;const os=AC.createOscillator();os.type=type;os.frequency.setValueAtTime(f0,AC.currentTime);os.frequency.exponentialRampToValueAtTime(Math.max(20,f1),AC.currentTime+dur);os.connect(env(vol,dur,o,wet));os.start();os.stop(AC.currentTime+dur)}
@@ -711,8 +756,9 @@ function spatial(p){ // a sound placed in the world: head-related panning, dista
   const d=p.distanceTo(camera.position);if(d>95)return null;
   const pn=AC.createPanner();pn.panningModel='HRTF';pn.distanceModel='inverse';pn.refDistance=5;pn.rolloffFactor=1;pn.maxDistance=95;setPos(pn,p.x,p.y,p.z);
   const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.max(800,18000*Math.exp(-d/24));f.connect(pn);pn.connect(master);return f}
-function sfx3(k,p,v=1){if(!AC)return;if(AC.createPanner){const o=spatial(p);if(o)sfx(k,v,o)}else sfx(k,vol3(p)*v)}
+function sfx3(k,p,v=1){if(!AC)return;sndAt=p;sndDist=p.distanceTo(camera.position);try{if(AC.createPanner){const o=spatial(p);if(o)sfx(k,v,o)}else sfx(k,vol3(p)*v)}finally{sndAt=null;sndDist=0}}
 function sfx(k,vol=1,o){if(!AC)return;sndCount[k]=(sndCount[k]||0)+1;
+  if(recSfx(k,vol,o))return;
   if(k==='carbine'){noise(.018,7000,.2*vol,'highpass',o,1);noise(.09,1500,.22*vol,'bandpass',o,1);tone(150,45,.09,.14*vol,'sine',o);noise(.4,520,.05*vol,'lowpass',o);tone(2400,1800,.02,.02*vol,'square',o)}
   else if(k==='rail'){noise(.03,8000,.22*vol,'highpass',o,1);tone(2200,60,.45,.16*vol,'sawtooth',o,1);tone(90,32,.32,.2*vol,'sine',o);noise(.9,700,.07*vol,'lowpass',o,1)}
   else if(k==='blade'){noise(.14,5200,.14*vol,'bandpass',o);tone(500,1500,.1,.04*vol,'sine',o)}
@@ -988,10 +1034,10 @@ function dyingTick(dt){for(let i=dying.length-1;i>=0;i--){const d=dying[i];if(!d
 let showFig=null,selfFig=null;
 function showcaseTick(dt){
   const want=MDL.ready&&cfg.mdl&&game.mode!=='live'&&$('menu').classList.contains('on')&&innerWidth>=600&&innerWidth>innerHeight*1.05;
-  if(showFig&&(!want||showFig.ch!==myChar||showFig.colorIdx!==myColor)){camera.remove(showFig.group);MDL.figs.delete(showFig);showFig=null}
+  if(showFig&&(!want||showFig.ch!==myChar||showFig.colorIdx!==myColor)){menuCam.remove(showFig.group);MDL.figs.delete(showFig);showFig=null}
   if(!want)return;
-  if(!showFig){showFig=mdlFigure(myChar,myColor);showFig.relaxed=true;showFig.spin=Math.PI-.5;camera.add(showFig.group);showFig.group.traverse(o=>{o.castShadow=false})}
-  const d=3.1,h=d*Math.tan(camera.fov*Math.PI/360),wd=h*camera.aspect;showFig.group.position.set(wd*.42,-.98,-d);showFig.spin+=dt*.45;showFig.group.rotation.set(0,showFig.spin,0);
+  if(!showFig){showFig=mdlFigure(myChar,myColor);showFig.relaxed=true;showFig.spin=Math.PI-.5;menuCam.add(showFig.group);showFig.group.traverse(o=>{o.castShadow=false})}
+  const d=3.1,h=d*Math.tan(menuCam.fov*Math.PI/360),wd=h*menuCam.aspect;showFig.group.position.set(wd*.42,-.98,-d);showFig.spin+=dt*.45;showFig.group.rotation.set(0,showFig.spin,0);
   mdlAnim(showFig,0,0,dt,0)}
 function selfDown(){if(!MDL.ready||!cfg.mdl)return;if(!selfFig||selfFig.ch!==myChar||selfFig.colorIdx!==myColor){if(selfFig){scene.remove(selfFig.group);MDL.figs.delete(selfFig)}selfFig=mdlFigure(myChar,myColor);scene.add(selfFig.group)}
   selfFig.group.position.set(P.deathPos.x,P.deathPos.y,P.deathPos.z);selfFig.group.rotation.set(0,P.yaw,0);selfFig.group.visible=true;selfFig.dying=false;mdlDie(selfFig)}
@@ -2067,7 +2113,7 @@ function frame(t){
       camera.position.set(P.pos.x,P.pos.y+P.eye+bob-landDip,P.pos.z);camera.rotation.set(P.pitch+RC.p+swP,P.yaw+RC.y+swY,Math.cos(camBob*.5)*bob*.15)}
     hudUpdate();
   }else{
-    orbit+=dt*.05;camera.position.set(Math.cos(orbit)*44,6.8,Math.sin(orbit)*44);camera.lookAt(0,1.6,0); // a slow walk-round of the office floor, under the ceiling
+    // away from a match the office is not drawn: the home screen shows a plain dark backdrop (see menuScene)
     if(camera.fov!==75){camera.fov=75;camera.updateProjectionMatrix()}vm.visible=false;
   }
   for(const r of remotes.values())if(r.visible){const s=sampleAt(r.hist,NOW-INTERP);if(s){const g=r.av.group.position,sp=dt>0?Math.hypot(s.x-g.x,s.z-g.z)/dt:0;g.set(s.x,s.y,s.z);r.av.group.rotation.y=s.yaw;walkAnim(r.av,Math.min(sp,12),dt)}}
@@ -2078,7 +2124,7 @@ function frame(t){
   for(let i=fx.length-1;i>=0;i--)if(!fx[i](dt))fx.splice(i,1);
   pads.forEach(p=>{p.ring.position.y=.3+(NOW*1.5%1)*1.2;p.ring.material.opacity=.85*(1-(NOW*1.5%1))});{const on=(NOW%1.6)<.12;for(const b of beacons)b.visible=on}if(window.__clouds)window.__clouds.rotation.y+=.00002;
   sendPresence(false);
-  renderer.render(scene,camera);
+  if(game.mode==='live')renderer.render(scene,camera);else{if(envMap&&!menuScene.environment)menuScene.environment=envMap;renderer.render(menuScene,menuCam)}
 }
 function playerUpdate(dt){
   const st=STANCE[P.stance];let f=0,sd=0;
@@ -2099,10 +2145,12 @@ function playerUpdate(dt){
   if(P.pos.y<-10)respawn();
 }
 requestAnimationFrame(frame);
-mdlLoad();
+mdlLoad();sndFetch();
+// phones hold sound until the first touch: start (or resume) it on any tap, click or key, so the first shot is already heard
+for(const ev of['pointerdown','touchend','keydown'])addEventListener(ev,()=>{initAudio()},{passive:true});
 
 // test hooks (harmless): lets an automated check read state
-window.__vl={MDL,OF,climbTop,doJump,CLIMB,solids,solidMeshes,SUIT_K,setStancePose,mdlLoad,mdlFigure,mdlAnim,get showFig(){return showFig},get selfFig(){return selfFig},dying,vm,NAV_N,NAV_O,HALF,SPAWNS,SUITS,makeAvatar,get myChar(){return myChar},AIM,canAim,get stepBufs(){return stepBufs},get landBufs(){return landBufs},get envMap(){return envMap},blocked,groundAt,MINI,placeButtons,IOS,STANDALONE,quickNade,scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},get bloom(){return bloom},reticle,curSpread,aimDir,RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los,TOUCH,TB,T_,get touchPlay(){return touchPlay},get firing(){return firing},nextWeapon,stickRest};
+window.__vl={MDL,SND,menuScene,menuCam,surfAt,recSfx,sPlay,OF,climbTop,doJump,CLIMB,solids,solidMeshes,SUIT_K,setStancePose,mdlLoad,mdlFigure,mdlAnim,get showFig(){return showFig},get selfFig(){return selfFig},dying,vm,NAV_N,NAV_O,HALF,SPAWNS,SUITS,makeAvatar,get myChar(){return myChar},AIM,canAim,get stepBufs(){return stepBufs},get landBufs(){return landBufs},get envMap(){return envMap},blocked,groundAt,MINI,placeButtons,IOS,STANDALONE,quickNade,scene,camera,game,P,bots,get cur(){return cur},inv,remotes,nades,smokes,get scoped(){return scoped},get adsT(){return adsT},get bloom(){return bloom},reticle,curSpread,aimDir,RC,get sprintT(){return sprintT},cfg,KB,get fx(){return fx.length},trPool,spPool,blastLights,get reloadUntil(){return reloadUntil},drawMini,miniProj,dmgDir,applyGfx,GFX,renderer,sun,bindKey,KB0,keyName,openSettings,closeSettings,get master(){return master},perf,sfx,initAudio,hurt,los,get net(){return nroom},hitStats,get teamMap(){return teamMap},validateHit,sampleAt,get myPeer(){return myPeer},sendHit,navPath,navBuild,findCover,botsHear,walkAnim,BOT_DIFF,get botDiff(){return botDiff},get nav(){return{navOk,navH,navCov}},standY,damageBot,flankPoint,sndCount,get amb(){return amb},get verbIn(){return verbIn},spatial,sfx3,vm,marks,scorches,casings,details,get vmHandL(){return vmHandL},get vmHandLRest(){return vmHandLRest},mark,solids,solidMeshes,switchTo,startReload,W,mergeInfo,drs,drsTick,GFX,planetMeshes,floorBelow,blobTick,get figCast(){return figCast},los,TOUCH,TB,T_,get touchPlay(){return touchPlay},get firing(){return firing},nextWeapon,stickRest};
 }
 </script>
 </body>

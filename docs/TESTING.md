@@ -4,7 +4,7 @@
 
 `cd tests && npm install && npm test` runs the real `index.html` in jsdom (Node 22, jsdom 24.1.3) with a stub WebGL renderer, a stub Web Audio context and a mock PeerJS broker that links several pages in one process.
 
-Latest run on the `office4` branch (tiny players in a full-size office, guns turned the right way, closer to the reference photo), all passing:
+Latest run on the `sound` branch (real gun and footstep recordings and a plain home screen, on top of `office4`), all passing:
 
 | Suite | Checks | What it covers |
 |---|---|---|
@@ -13,15 +13,16 @@ Latest run on the `office4` branch (tiny players in a full-size office, guns tur
 | multiplayer | 41 | rooms by code, joining, hits, kills, assists, grenades, revive, match flow, a double jump beside a chair landing on its seat, a second one from the seat landing on the desk, and a single jump not reaching either |
 | net | 35 | ping, host hit checks against forged claims, walls, lag compensation, teleport and speed flags, smooth remote movement, reconnect, team deathmatch, host leaving |
 | bots | 33 | navigation grid on two and a half levels (floor, chair seats, desk tops), desk tops walkable, paths from the walkway up onto a desk through a seat and never in one step from the floor, cover that stays hidden even half a metre off the spot, difficulty, reaction time, reloads, hearing, flanking, never stuck |
-| audio | 15 | positioned sound, listener following the view, layered gunfire, room echo, footsteps, ambience |
+| audio | 15 | positioned sound, listener following the view, room echo, footsteps, ambience (with the synthesized sounds that play until the recordings load) |
 | visual | 15 | first-person hands, reload hand, bullet marks, scorches, casings, office details (windows, signs, radiators) never blocking play |
 | perf | 25 | merged geometry, hits landing where the office is drawn (also through a cabinet), shadows per preset, contact shadows on the floor, mid jump and on a desk top, the dark ceiling with its zigzag light strips drawn as one, automatic resolution |
 | mobile | 46 | touch mode, phone-detected landscape message, full screen on first tap, iPhone home screen tip, move stick, look drag, both fire buttons, weapon tabs, every button, aim look speed, button size and left fire settings, two thumbs at once, pause, portrait pause, layout at 10 screen sizes and 3 button sizes, app manifest |
 | round2 | 56 | four office characters (Manager, Intern, IT tech, Director) and the bots' own look with the same hit zones, suit choice shared with other players, the full-size office (spawns clear and inside the walls, cabinets, desk legs and glass blocking sight, shooting down from a desk edge, hiding under a desk, no open 100 m lane down the walkway), aim by right click tap or hold, Ctrl+click, sniper double click, E key, trackpad pinch, two finger scroll, footstep variations, reflections, no errors |
 | aim | 19 | the auto rifle's name, nothing solid covering the middle of the sight, the red dot exactly on the bullet line, aimed shots landing under the dot (also on a wall), hip shots landing inside the crosshair gap, spread growing while spraying with the crosshair opening to match and settling after, shots following recoil, the sniper keeping its scope |
 | models | 45 | the people, the moves and both rifles load (four files, no furniture file any more; the people's pictures load after), every person getting all ten moves on their own skeleton, your character on the menu, the same 11 hit zones with the model's head on the head zone standing, crouching and lying down, idle, run and crouch walk blending, the right gun for the weapon held, every gun pointing the way its owner faces (5 people, both rifles, idle, walk, jog, run, crouch, crouch walk and at rest, turned four ways: 280 cases; before the `office4` fix every third-person gun pointed backwards), opponents falling when eliminated, the real rifle in first person with nothing covering the sight, first-person arms cut from your own character, skinning on, the settings switch, the office: 16 desk rows, 64 keyboards and 64 chair seats, every chair climbable from some side and every seat leading up to its desk, a double jump in open air doing nothing extra, the ceiling and the planter trays on the cabinets, and the game playing on with plain figures if the model files can't load |
+| sounds | 18 | the sound file fetched on the menu, a limiter at the end so many shots at once never clip, sound starting on the first tap as phones require, the recordings decoded (through the same decoder kind a browser uses) and every clip cut out (3 auto rifle and 2 sniper takes each beside the shooter, nearby and far off, both reloads, the bolt, dry fire, 5 footsteps on each of three surfaces), every clip starting on its sound within 8 ms and never past full scale, your auto rifle shot starting the instant you fire, the sniper sounding different with its bolt worked about 0.4 s later, other players' shots picking the nearby or far-off recording and playing from where they were fired, at most 12 shot tails ringing in a long burst, both reloads, footsteps matching walkway, carpet and desk top, no take repeated twice running and a different pitch each step, two footfalls on landing |
 
-Total: 389 checks.
+Total: 407 checks.
 
 ### Real 3D renders
 
@@ -40,11 +41,12 @@ The net suite depends on real timers. Its reconnect check used to look once, 0.3
 | assets/people.glb + assets/people/ pictures (office people) | 2.2 MB | about 1.7 MB (the pictures are already compressed) |
 | assets/moves.glb (animations) | 211 KB | 76 KB |
 | assets/rifle.glb + sniper.glb | 390 KB | 76 KB |
-| Total | about 3.8 MB | about 2.3 MB |
+| assets/sounds.mp3 (gunfire, gun handling, footsteps) | 160 KB | 160 KB (already compressed) |
+| Total | about 4.0 MB | about 2.5 MB |
 
 The office round (`office3`) dropped the 118 KB furniture file (`assets/arena.glb`): desks, chairs, monitors, keyboards, cabinets, plants and the ceiling are built in code.
 
-The 3D models and arena pieces load after the menu is already showing, so the game starts as fast as before; the built-in figures and plain boxes are used until the models arrive, and for good if they fail to load or are turned off in Settings. Turning the models off skips their download. Textures and sounds are still generated in the browser.
+The 3D models and arena pieces load after the menu is already showing, so the game starts as fast as before; the built-in figures and plain boxes are used until the models arrive, and for good if they fail to load or are turned off in Settings. Turning the models off skips their download. Textures are still generated in the browser. Gunfire, gun handling and footsteps come from one 160 KB recording file (`assets/sounds.mp3`), fetched while the menu shows and decoded on the first tap; until then, or if it cannot load, the synthesized sounds play.
 
 ## Draw calls (counted in the test page)
 
@@ -125,7 +127,7 @@ What changed:
 1. MacBook trackpad: tap with two fingers to aim, hold two fingers to aim while held, Ctrl+click, double click with the sniper, pinch out and in while scoped, the E key. Two finger scrolling should not flick between weapons.
 2. Windows laptop trackpad: the left and right click zones, a two finger tap, and pinch (in Chrome and Edge it arrives as Ctrl+scroll).
 3. A mouse: right click tap and hold, wheel to switch weapons.
-4. Footsteps through headphones: walking, sprinting, crouching and landing should sound like boots on metal, not clicks.
+4. Footsteps through headphones: walking on the walkway, on the carpet and on a desk top should each sound different, sprinting, crouching and landing too. Gunfire: the auto rifle and the sniper should sound different, near and far, and the sniper's bolt should follow each shot.
 5. Graphics on Low, Medium and High: relief and reflections look right and the frame rate stays close to before.
 6. Each suit looks different from the others, both on the menu choice and on another player's screen.
 7. The bigger map: walk every area and check nothing traps you and the cover hides you.

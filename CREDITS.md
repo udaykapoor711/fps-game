@@ -2,7 +2,7 @@
 
 Voidline's own code is in this repository. The office people in `assets/people.glb` and `assets/people/` are Microsoft's
 Rocketbox avatars, released under the MIT licence; its notice is kept in `assets/people/LICENSE-Rocketbox.md`. The other 3D
-models in `assets/` are free assets released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public
+models and the sound recordings in `assets/` are free assets released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public
 domain), so they can be used, changed and shared, also commercially, with no attribution required. We credit the authors anyway.
 
 | File | What it is | Author and pack | Where it came from | Licence | Changes made |
@@ -11,7 +11,11 @@ domain), so they can be used, changed and shared, also commercially, with no att
 | `assets/moves.glb` | The moves every person uses: idle, walk, jog, sprint, crouch, crouch walk, prone crawl, aim, rifle at rest and a fall | Quaternius, Universal Animation Library (free version) | [J-Ponzo/gltf-universal-animation-library](https://github.com/J-Ponzo/gltf-universal-animation-library), a glTF copy of the itch.io release | CC0 1.0 | Kept 10 animations and the skeleton, removed the mannequin body. The game copies each move onto the office people's skeleton when it loads. |
 | `assets/rifle.glb` | The auto rifle | Pichuliru, CC0 Flat Guns West (Assault Rifle) | [OpenGameArt: CC0 Flat Guns West](https://opengameart.org/content/cc0-flat-guns-west), via [petroulacl/fps-asset-kit](https://github.com/petroulacl/fps-asset-kit) | CC0 1.0 | Rig and pictures removed, vertices joined and stored compactly. |
 | `assets/sniper.glb` | The sniper rifle | Pichuliru, CC0 Flat Guns West (Sniper Rifle) | same as above | CC0 1.0 | As above; the scope is added in code. |
+| `assets/sounds.mp3` (gunfire and gun handling) | The auto rifle: an AR-15 (5.56 mm) shot recorded beside the shooter (your own shots), in front of the shooter nearby and far off (other players' shots), magazine out, magazine in, bolt drop and dry fire. The sniper: a Tikka T3 bolt-action rifle (.30-06), recorded the same three ways, magazine out and in, and a full bolt cycle | Ben Jaszczak, Still North Media, The Free Firearm Sound Library (Kickstarter, 2014) | [buddingmonkey/FreeFirearmsSFXLibrary](https://github.com/buddingmonkey/FreeFirearmsSFXLibrary), a mirror of the raw tracks (tracks D_4, D_5, D_13, D_16, D_25, D_27, D_31, W_4, W_5, W_16, W_23, W_26, W_27) | CC0 1.0 | Each shot cut from its track at its start, with its echo kept and faded out; made mono, levelled to the same peak, and packed with the footsteps into one compressed file. |
+| `assets/sounds.mp3` (footsteps) | Footsteps on concrete (the walkway), carpet (the carpet and chair seats) and wood (desk tops, cabinets, keyboards), five of each | Kenney, Impact Sounds | [Boyquotes/kenney-impact-sounds-for-godot](https://github.com/Boyquotes/kenney-impact-sounds-for-godot) (an unchanged copy; original at [kenney.nl](https://kenney.nl)) | CC0 1.0 | Silence trimmed; made mono and packed into the same file. |
 
 Everything else you see is built and drawn in code: the whole office (desks, monitors, keyboards, chairs, cabinets, plants, pillars and fans, glass cabins, carpet, floor, ceiling, ducts and light strips) and the windows with the city outside them. The office layout was inspired by a photo of a real office; nothing from the photo is used in the game.
+
+Gunfire, gun handling and footsteps are real recordings (above). The other sounds (grenades, hit and kill cues, the office air conditioning and phones) are synthesized in code, and the synthesized gunfire and footsteps stand in until the recordings have loaded.
 
 Code libraries in `vendor/`: three.js r128 with its GLTFLoader and SkeletonUtils examples (MIT), PeerJS 1.5.4 (MIT).
