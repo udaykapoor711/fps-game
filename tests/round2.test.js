@@ -49,7 +49,7 @@ const wheel=(p,deltaY,ctrlKey=false)=>p.w.dispatchEvent(new p.w.WheelEvent('whee
   const chips=[...$(D,'suits').children];
   check(chips.map(b=>b.textContent).join()==='Manager,Intern,IT tech,Director','the menu offers four office characters');
   check(chips[0].getAttribute('aria-pressed')==='true'&&/navy suit/i.test($(D,'suitNote').textContent),'the Manager is chosen at first and their look is described');
-  chips[2].click();check(v.myChar===2&&D.w.localStorage.getItem('voidline.char')==='2'&&chips[2].getAttribute('aria-pressed')==='true'&&/blue shirt/.test($(D,'suitNote').textContent),'choosing the IT tech is applied, described and remembered');
+  chips[2].click();check(v.myChar===2&&D.w.localStorage.getItem('voidline.char')==='2'&&chips[2].getAttribute('aria-pressed')==='true'&&/striped tie/.test($(D,'suitNote').textContent),'choosing the IT tech is applied, described and remembered');
   const avs=[0,1,2,3,4].map(c=>v.makeAvatar(1,'T'+c,c));
   check(avs.every(a=>a.parts.length===11&&a.parts.filter(p=>p.userData.head).length===2),'every suit has the same 11 hit parts, 2 of them count as the head');
   const size=a=>{a.group.updateMatrixWorld(true);const b=new D.w.THREE.Box3();a.parts.forEach(p=>b.expandByObject(p));return b.getSize(V(0,0,0))};

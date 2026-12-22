@@ -21,7 +21,7 @@ Locally: `npx serve .` or any static file server.
 
 ## Libraries and models
 three.js r128 with its GLTFLoader and SkeletonUtils (MIT) and PeerJS 1.5.4 (MIT), in `vendor/`.
-The office people (Kayque Rotondo), their moves (Quaternius), the rifles (Pichuliru) and the desks, screens and chairs (Kenney) in `assets/` are free CC0 models; see [CREDITS.md](CREDITS.md). They can be turned off in Settings, Graphics, "3D models", and the game falls back to its light built-in figures and plain boxes if they cannot load. The arena pieces only change the look: the walls and cover you bump into and shoot are the same boxes either way.
+The office people (Microsoft Rocketbox, MIT licence), their moves (Quaternius), the rifles (Pichuliru) and the desks, screens and chairs (Kenney) in `assets/` are free models; see [CREDITS.md](CREDITS.md). They can be turned off in Settings, Graphics, "3D models", and the game falls back to its light built-in figures and plain boxes if they cannot load. The arena pieces only change the look: the walls and cover you bump into and shoot are the same boxes either way.
 
 ## Tests
 Headless tests run the real page in jsdom with a stub renderer and a mock PeerJS broker:

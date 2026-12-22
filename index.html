@@ -597,7 +597,9 @@ const pads=[[-33,-33],[33,33],[33,-33],[-33,33]].map(([x,z])=>{
 const planetMeshes=[];let planetSeg=72;
 function planetDetail(seg){planetSeg=seg}
 // desk islands across the open floor: four desks back to back with chairs, waist-high cover, in mirrored pairs so both halves stay even
-const DESK_ISLANDS=[[-42,14],[-34,20],[-30,-38],[-28,28],[-24,-46],[-24,18],[-20,-36],[-16,24],[-6,26]];
+const DESK_ISLANDS=[[-42,14],[-34,20],[-30,-38],[-28,28],[-24,-46],[-24,18],[-20,-36],[-16,24],[-6,26],
+  // more rows of desks with computers across the whole floor, near the spawns too (each kept 3 m from a spawn and 5 m from a jump pad)
+  [56,-18],[-46,-34],[-52,30],[-20,-22],[58,18],[-8,-14],[20,4],[34,-42],[-30,-56],[6,28],[-56,-50],[56,34],[30,28],[12,-10],[-14,38],[-42,-14],[-2,-54],[8,-54],[42,-32],[10,38],[-32,52],[-46,46],[44,46],[-4,44],[-32,-14],[2,-16],[-10,-4],[42,0],[46,-56]];
 for(const[x,z]of DESK_ISLANDS)for(const s of[1,-1]){const b=box(s*x,s*z,3.4,3.3,.76,0,0xcdbfae,'deck');b.userData.island=1}
 {const skirt=M(0x3a3c40,.6,.1);for(const o of solidMeshes.slice()){const sz=o.userData.sz;if(!sz||o.userData.kd!=='wall'||o.position.y-sz[1]/2>.05)continue;const[w,h,d]=sz;
   const m=deco(new THREE.BoxGeometry(w+.02,.1,d+.02),skirt,o.position.x,.05,o.position.z,false);m.userData.st=1}} // skirting boards
@@ -716,18 +718,18 @@ function blobTick(){const each=av=>{if(!av||!av.blob||!av.group.visible)return;c
 /* suits: four original designs to choose from, plus the training drones. The parts that can be hit are the same size on every
    suit, so the choice changes the look only, never how easy you are to hit. */
 const SUITS=[
-  {id:'vanguard',name:'Manager',note:'Navy suit, white shirt and a red tie.'},
-  {id:'scout',name:'Intern',note:'Red polo shirt, glasses and trainers.'},
-  {id:'engineer',name:'IT tech',note:'Light blue shirt and work trousers.'},
-  {id:'marksman',name:'Director',note:'Purple blazer over a white shirt.'}];
+  {id:'vanguard',name:'Manager',note:'Navy suit, white shirt and a navy tie.'},
+  {id:'scout',name:'Intern',note:'White shirt, sleeves down, dark trousers.'},
+  {id:'engineer',name:'IT tech',note:'White shirt, striped tie and jeans.'},
+  {id:'marksman',name:'Director',note:'Dark red blazer, glasses and a grey top.'}];
 const DRONE=4;
 const glowMat=(c,i)=>mc['gl'+c+i]||(mc['gl'+c+i]=new THREE.MeshStandardMaterial({color:0x0b0c0e,emissive:c,emissiveIntensity:i,roughness:.35,metalness:.2}));
 const SUIT_K=[ // jacket or shirt, cuff or collar, trousers and shoes (also the plain figures' colours when 3D models are off)
-    {suit:[0x232b3a,.8,0],armor:[0xe9e9e6,.7,0],dark:[0x1a1d22,.8,0]},
-    {suit:[0xb3343a,.85,0],armor:[0xd9c9a3,.8,0],dark:[0x232a3a,.8,0]},
-    {suit:[0x8fb1d4,.85,0],armor:[0x7c95b0,.8,0],dark:[0x3b3f44,.8,0]},
-    {suit:[0x5a2f7c,.8,0],armor:[0xf1f1ee,.7,0],dark:[0x2d2238,.8,0]},
-    {suit:[0xcbb995,.8,0],armor:[0x8a2a2a,.7,0],dark:[0x5a4634,.8,0]}];
+    {suit:[0x262c40,.8,0],armor:[0xe9e9e6,.7,0],dark:[0x1d2130,.8,0]},
+    {suit:[0xe6e6e3,.85,0],armor:[0xd8d8d4,.8,0],dark:[0x1f2023,.8,0]},
+    {suit:[0xdcdcd8,.85,0],armor:[0x8c8c90,.8,0],dark:[0x4a5a78,.8,0]},
+    {suit:[0x5c2025,.8,0],armor:[0x8f8f8c,.7,0],dark:[0x4a3a30,.8,0]},
+    {suit:[0x56575a,.8,0],armor:[0x9a9b9e,.7,0],dark:[0x3b3c3f,.8,0]}];
 const visorMat=ch=>mc.glasses||(mc.glasses=new THREE.MeshStandardMaterial({color:0x15181c,roughness:.2,metalness:.5})); // the plain figures wear glasses, not visors
 function makeAvatar(colorIdx,name,ch=0){
   ch=Math.round(+ch)||0;if(ch<0||ch>DRONE)ch=0;
@@ -788,7 +790,7 @@ function walkAnim(av,spd,dt){ // legs swing from the hips with speed; a small bo
 
 /* ---------- real 3D models: office people, their moves and the guns (free CC0 assets in assets/, credited in CREDITS.md) ----------
    The invisible hit parts made above stay exactly as they are, so hits are just as fair; the model is only the look. */
-const MDL={ready:false,busy:false,fail:'',ms:0,bytes:0,tpl:[],clipsBy:[],figs:new Set()};
+const MDL={ready:false,busy:false,fail:'',ms:0,bytes:0,tpl:[],clipsBy:[],arms:[],armMat:[],figs:new Set()};
 const UPPER=/^(Peito|Pescoco|Cabeca|Ombro|Braco|Antebraco|Mao)/;
 function mdlLoad(){
   if(MDL.ready||MDL.busy||!cfg.mdl||!THREE.GLTFLoader||!THREE.SkeletonUtils||typeof fetch!=='function')return;
@@ -814,9 +816,38 @@ function mdlGun(g,len,kind){ // the gun in its own colours, grip at the origin a
   return holder}
 // a skinned body needs its own copy of a material with skinning on, or three.js draws it frozen in its rest pose
 const SKIN_MATS=new Map();function skinMat(m){let k=SKIN_MATS.get(m);if(!k){k=m.clone();k.skinning=true;SKIN_MATS.set(m,k)}return k}
-// the office people share one 19-bone skeleton; the moves come from the animation library's skeleton and are copied onto it
+// the office people share one skeleton (19 of its bones are moved); the moves come from the animation library's skeleton and are copied onto it
 const BONE_SRC={Quadril:'hips',Coluna:'spine001',Peito:'spine003',Pescoco:'neck',Cabeca:'head',Ombro_E:'shoulderL',Braco_E:'upper_armL',Antebraco_E:'forearmL',Mao_E:'handL',
   Ombro_D:'shoulderR',Braco_D:'upper_armR',Antebraco_D:'forearmR',Mao_D:'handR',Coxa_E:'thighL',Canela_E:'shinL',Pe_E:'footL',Coxa_D:'thighR',Canela_D:'shinR',Pe_D:'footR'};
+// the first-person arms are cut from the person's own body: sleeve, cuff and a hand with its fingers curled round a grip, baked into a still mesh
+// in the view model's frame: the hand's middle at the origin, fingers toward -z, the forearm running back along +z, the back of the hand up
+function mdlArms(proto,ch){
+  const V3=THREE.Vector3,Q4=THREE.Quaternion,r=THREE.SkeletonUtils.clone(proto);r.position.set(0,0,0);r.rotation.set(0,0,0);r.updateMatrixWorld(true);
+  const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0});MDL.armMat[ch]=mat;const out={};
+  const turn=(b,axis,a)=>{const pq=b.parent.getWorldQuaternion(new Q4()),R=new Q4().setFromAxisAngle(axis,a);b.quaternion.copy(pq.clone().invert().multiply(R).multiply(pq).multiply(b.quaternion));b.updateMatrixWorld(true)};
+  const wp=o=>o.getWorldPosition(new V3()),up=new V3(0,1,0),down=new V3(0,-1,0);
+  for(const side of['D','E']){const L=side==='D'?'R':'L',B=n=>r.getObjectByName(n);
+    const ua=B('Braco_'+side),fa=B('Antebraco_'+side),hd=B('Mao_'+side);
+    {const d=wp(hd).sub(wp(fa)).normalize();turn(fa,new V3().crossVectors(d,up).normalize(),1.15)} // bend the elbow so the upper arm drops away below the forearm
+    for(const f of['0','1','2','3','4'])for(const k of['','1','2']){const b=B('Bip01_'+L+'_Finger'+f+(f==='0'&&k?'':'')+k);if(!b)continue;const c=b.children.find(x=>x.isBone);const tip=c?wp(c):null;if(!tip)continue;
+      const d=tip.sub(wp(b)).normalize(),ax=new V3().crossVectors(d,down);if(ax.lengthSq()<1e-6)continue;turn(b,ax.normalize(),f==='0'?(k?.35:.25):(k===''?1.25:k==='1'?1.35:.9))}
+    r.updateMatrixWorld(true);
+    const keep=new Set();for(const n of[fa,hd])keep.add(n);r.traverse(o=>{if(o.isBone&&o.name.indexOf('Bip01_'+L+'_Finger')===0)keep.add(o)});keep.add(ua);
+    const mid=B('Bip01_'+L+'_Finger2'),c=wp(hd).lerp(wp(mid),.6),z=wp(fa).sub(wp(hd)).normalize(),y=up.clone().sub(z.clone().multiplyScalar(z.dot(up))).normalize(),x=new V3().crossVectors(y,z);
+    const P=[],U=[],idx=[],v=new V3();let base=0;
+    r.traverse(m=>{if(!m.isSkinnedMesh||!/^body/.test(m.material.name||''))return;const g=m.geometry,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,pa=g.attributes.position,ua2=g.attributes.uv,ix=g.index,bs=m.skeleton.bones,map=new Map();
+      // the file packs its numbers small; read them back as plain values, and skin each vertex here
+      const dq=a=>{if(!a.normalized)return 1;const t=a.array;return t instanceof Int8Array?127:t instanceof Uint8Array?255:t instanceof Int16Array?32767:t instanceof Uint16Array?65535:1},kp=dq(pa),ku=dq(ua2),kw=dq(sw);
+      const bm=bs.map((b,k)=>new THREE.Matrix4().multiplyMatrices(b.matrixWorld,m.skeleton.boneInverses[k])),toW=m.matrixWorld.clone().multiply(m.bindMatrixInverse),t4=new THREE.Matrix4(),acc=new THREE.Matrix4();
+      const skin=i=>{acc.set(0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0);for(let k=0;k<4;k++){const ww=[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)][k]/kw;if(!ww)continue;const j=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)][k];t4.copy(bm[j]);for(let e=0;e<16;e++)acc.elements[e]+=t4.elements[e]*ww}
+        return v.set(pa.getX(i)/kp,pa.getY(i)/kp,pa.getZ(i)/kp).applyMatrix4(m.bindMatrix).applyMatrix4(acc).applyMatrix4(toW)};
+      const ok=i=>{let best=0,bw=-1;for(let k=0;k<4;k++){const w=[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)][k];if(w>bw){bw=w;best=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)][k]}}const b=bs[best];if(!keep.has(b))return false;
+        if(b!==ua)return true;return skin(i).distanceTo(wp(fa))<.17}; // only the lower part of the upper arm, by the elbow
+      const n=ix?ix.count:pa.count;for(let t=0;t<n;t+=3){const a=ix?ix.getX(t):t,b2=ix?ix.getX(t+1):t+1,c2=ix?ix.getX(t+2):t+2;if(!(ok(a)&&ok(b2)&&ok(c2)))continue;
+        for(const i of[a,b2,c2]){if(!map.has(i)){map.set(i,base+map.size);skin(i).sub(c);P.push(v.dot(x),v.dot(y),v.dot(z));U.push(ua2.getX(i)/ku,ua2.getY(i)/ku)}idx.push(map.get(i))}}
+      base+=map.size});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(idx);g.computeVertexNormals();g.computeBoundingSphere();out[side]=g}
+  return out}
 const BONES=Object.keys(BONE_SRC),BONE_CHILD={Coluna:'Peito',Peito:'Pescoco',Pescoco:'Cabeca',Ombro_E:'Braco_E',Braco_E:'Antebraco_E',Antebraco_E:'Mao_E',Ombro_D:'Braco_D',Braco_D:'Antebraco_D',Antebraco_D:'Mao_D',Coxa_E:'Canela_E',Canela_E:'Pe_E',Coxa_D:'Canela_D',Canela_D:'Pe_D'};
 // copy a clip from the library skeleton (src, at rest) onto a person (tgt, at rest): limbs follow the joint positions, the trunk also keeps its facing
 function retarget(src,clip,tgt){
@@ -836,7 +867,8 @@ function retarget(src,clip,tgt){
   const twoVec=(r0,a0,b0,a1,b1)=>new Q4().setFromRotationMatrix(new THREE.Matrix4().multiplyMatrices(basis(a1,b1),basis(a0,b0).invert())).multiply(r0);
   for(let i=0;i<nf;i++){const t=Math.min(clip.duration,i/fps);times[i]=t;act.time=t;mixer.update(0);src.updateMatrixWorld(true);
     const sp={};for(const n of BONES)sp[n]=toT(wp(S(n)));const W={};
-    const parentW=n=>T[n].parent===par?parQ:W[T[n].parent.name];
+    // a bone between two copied ones (an extra spine bone) keeps its rest turn, carried along by the copied bone above it
+    const parentW=n=>{let p=T[n].parent;const ch=new Q4();while(p!==par&&!(p.name in T)){ch.premultiply(p.quaternion);p=p.parent}return(p===par?parQ:W[p.name]).clone().multiply(ch)};
     for(const n of BONES){let q;const pw=parentW(n);
       if(n==='Quadril'||n==='Coluna'||n==='Peito'||n==='Pescoco'){const up=n==='Quadril'?['Quadril','Peito']:[n,BONE_CHILD[n]],lf=n==='Quadril'?['Coxa_D','Coxa_E']:['Braco_D','Braco_E'];
         q=twoVec(tRest[n].q,tRest[up[1]].p.clone().sub(tRest[up[0]].p),tRest[lf[1]].p.clone().sub(tRest[lf[0]].p),sp[up[1]].clone().sub(sp[up[0]]),sp[lf[1]].clone().sub(sp[lf[0]]))}
@@ -861,22 +893,25 @@ function mdlBuild(tr,ppl,rf,sn){
     const C={idle:R('Idle_Loop'),walk:R('Walk_Loop'),jog:R('Jog_Fwd_Loop'),run:R('Sprint_Loop'),cidle:R('Crouch_Idle_Loop'),cwalk:R('Crouch_Fwd_Loop'),prone:R('Swim_Fwd_Loop'),die:R('Death01'),aim:R('Pistol_Aim_Neutral'),rest:R('Pistol_Idle_Loop')};
     MDL.clipsBy[ch]={idle:part(C.idle,false),walk:part(C.walk,false),jog:part(C.jog,false),run:part(C.run,false),cidle:part(C.cidle,false),cwalk:part(C.cwalk,false),prone:C.prone,die:C.die,aim:part(C.aim,true),rest:part(C.rest,true)};
     root.traverse(o=>{if(o.isMesh){const m=o.material;m.roughness=.85;m.metalness=0;if(o.isSkinnedMesh)o.material=skinMat(m);o.castShadow=true;o.frustumCulled=false;
-      // the clothes and face are a small picture of their own, put on when it arrives
-      const mm=o.material;if(THREE.TextureLoader&&!mm.userData.pic){mm.userData.pic=1;new THREE.TextureLoader().load('assets/people-ch'+ch+'.png',t=>{t.encoding=THREE.sRGBEncoding;t.flipY=false;t.magFilter=THREE.NearestFilter;mm.map=t;mm.needsUpdate=true})}}});
+      // clothes, face and hair are pictures of their own, put on when they arrive
+      const mm=o.material,kind=(mm.name||'body').replace(/\d+$/,'');if(kind==='hair'||kind==='glasses'){mm.alphaTest=.4;mm.transparent=false;mm.side=THREE.DoubleSide;mm.roughness=.7}
+      if(THREE.TextureLoader&&!mm.userData.pic){mm.userData.pic=1;new THREE.TextureLoader().load('assets/people/ch'+ch+'-'+kind+(kind==='hair'||kind==='glasses'?'.png':'.jpg'),t=>{t.encoding=THREE.sRGBEncoding;t.flipY=false;t.anisotropy=4;mm.map=t;mm.color.setHex(0xffffff);mm.needsUpdate=true;const am=MDL.armMat[ch];if(kind==='body'&&am){am.map=t;am.needsUpdate=true}})}}});
+    MDL.arms[ch]=mdlArms(proto,ch);
     // where the right hand is when aiming, so the guns can be fitted to it once
     const fm=new THREE.AnimationMixer(root),fa=fm.clipAction(C.aim);fa.play();fm.update(0);root.updateMatrixWorld(true);
     const hand=root.getObjectByName('Mao_D'),hp=hand.getWorldPosition(new THREE.Vector3()),hInv=hand.matrixWorld.clone().invert();
-    const gunLocal=new THREE.Matrix4().multiplyMatrices(hInv,new THREE.Matrix4().compose(hp.clone().add(new THREE.Vector3(0,.02,.03)),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI),new THREE.Vector3(1,1,1)));
+    const gunLocal=new THREE.Matrix4().multiplyMatrices(hInv,new THREE.Matrix4().compose(hp.clone().add(new THREE.Vector3(0,.02,.03)),new THREE.Quaternion(),new THREE.Vector3(1,1,1))); // in the person's own frame the gun points where they face
     fa.stop();fm.stopAllAction();for(const n of BONES){const b=root.getObjectByName(n),pb=proto.getObjectByName(n);b.quaternion.copy(pb.quaternion);b.position.copy(pb.position)}root.updateMatrixWorld(true);
     // a team armband and an ID badge on a lanyard, in the player's colour
     const band=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:.05});band.userData.band=1;const badge=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.05});badge.userData.bandG=1;
-    const ua=root.getObjectByName('Braco_E'),ab=new THREE.Mesh(new THREE.CylinderGeometry(.062,.062,.07,14,1,true),band);ab.position.set(0,.09,0);ab.material.side=THREE.DoubleSide;ua.add(ab);
+    {const ua=root.getObjectByName('Braco_E'),el=root.getObjectByName('Antebraco_E'),a=ua.getWorldPosition(new THREE.Vector3()),e=el.getWorldPosition(new THREE.Vector3()),ab=new THREE.Mesh(new THREE.CylinderGeometry(.058,.058,.07,14,1,true),band);band.side=THREE.DoubleSide;
+     const wq=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),e.clone().sub(a).normalize());ab.position.copy(ua.worldToLocal(a.clone().lerp(e,.3)));ab.quaternion.copy(ua.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq));ua.add(ab)}
     const chest=root.getObjectByName('Peito'),bd=new THREE.Mesh(new THREE.BoxGeometry(.065,.09,.008),badge);chest.add(bd);chest.updateMatrixWorld(true);
     {const cw=chest.getWorldPosition(new THREE.Vector3()),want=cw.clone().add(new THREE.Vector3(.06,.05,.16));bd.position.copy(chest.worldToLocal(want));const q=chest.getWorldQuaternion(new THREE.Quaternion()).invert();bd.quaternion.copy(q)}
     // guns sit in the right hand: the auto rifle and the sniper, one shown at a time
     const gl=new THREE.Group(),gs=new THREE.Group();gunLocal.decompose(gl.position,gl.quaternion,gl.scale);gl.updateMatrix();gs.position.copy(gl.position);gs.quaternion.copy(gl.quaternion);
     gl.add(MDL.rifle.clone(true));gs.add(MDL.sniper.clone(true));gl.name='gunRifle';gs.name='gunSniper';hand.add(gl,gs);gs.visible=false;
-    const off=new THREE.Group();off.name='off';root.rotation.y=Math.PI;off.add(root);
+    const off=new THREE.Group();off.name='off';root.rotation.y=Math.PI;off.add(root); // the people face +z in their file; the game's bodies face -z
     MDL.tpl[ch]=off}
 }
 function mdlFigure(ch,colorIdx){ // a fresh animated copy of a suit, painted in one player's colour
@@ -1120,8 +1155,10 @@ const RC={p:0,y:0};let bloom=0,crossGap=-1,vk=0,vkv=0,adsT=0,sprintT=0,swayX=0,s
 const ADS={carbine:[0,-.094,-.3],rail:[0,-.1,-.28]};
 let vmMag=null,vmMagRest=null,muzzleFx=null,vmHandL=null,vmHandLRest=null;
 const gloveM=M(0xb98a6c,.7,0),sleeveM=new THREE.MeshStandardMaterial({color:0x5b626b,roughness:.92,metalness:.05}),cuffM=new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:.7,metalness:.2});
-function vmHand(x,y,z,rx,ry,rz,len=.3,curl=.9){ // gloved hand with cuff and sleeve; the sleeve runs back toward the camera
+function vmHand(x,y,z,rx,ry,rz,len=.3,curl=.9,side='D'){ // your own character's sleeve and hand (plain hand and sleeve if the models are off); the arm runs back toward the camera
   const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(rx,ry,rz);
+  const arm=MDL.ready&&cfg.mdl&&MDL.arms[myChar]&&MDL.arms[myChar][side];
+  if(arm){const m=new THREE.Mesh(arm,MDL.armMat[myChar]);m.scale.setScalar(.9);m.userData.realArm=1;g.add(m);g.userData.hand=true;vm.add(g);return g}
   const part=(geo,mat,px,py,pz,qx=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(px,py,pz);m.rotation.x=qx;g.add(m);return m};
   part(new THREE.BoxGeometry(.078,.052,.1),gloveM,0,0,0);part(new THREE.BoxGeometry(.074,.034,.066),gloveM,0,-.032,-.062,curl);
   part(new THREE.BoxGeometry(.026,.026,.06),gloveM,-.044,.008,-.032);part(new THREE.BoxGeometry(.06,.012,.05),M(0x4a4f56,.6,.3),0,.031,.005);
@@ -1152,7 +1189,7 @@ function buildVM(){
     add(new THREE.CylinderGeometry(.027,.027,.055,24,1,true),sight,0,.094,-.055,Math.PI/2);add(new THREE.TorusGeometry(.027,.004,8,24),sight,0,.094,-.0825);add(new THREE.TorusGeometry(.027,.004,8,24),sight,0,.094,-.0275);
     add(new THREE.CircleGeometry(.026,24),new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.07,depthWrite:false,toneMapped:false}),0,.094,-.08);
     muzzleZ=-.63;
-    vmHand(.015,-.095,-.02,.5,-.2,-.08,.3);vmHandL=vmHand(-.02,-.075,-.3,.45,-.5,.15,.42,1.2)}
+    vmHand(.015,-.095,-.02,.5,-.2,-.08,.3);vmHandL=vmHand(-.02,-.075,-.3,.45,-.5,.15,.42,1.2,'E')}
   else if(w.id==='rail'){
     if(real){fitVM(MDL.sniper,.135,-.93);muzzleZ=-.9}else{
     add(new THREE.BoxGeometry(.075,.09,.42),steel,0,0,.02);add(new THREE.BoxGeometry(.07,.08,.34),tan,0,-.005,-.34);
@@ -1161,7 +1198,7 @@ function buildVM(){
     add(new THREE.BoxGeometry(.04,.07,.03),steel,0,.055,-.04);add(new THREE.CylinderGeometry(.01,.01,.07,8),steel,.055,.03,.08,0,0,Math.PI/2);
     add(new THREE.BoxGeometry(.05,.14,.07),tan,0,-.11,.13,.3);add(new THREE.BoxGeometry(.06,.1,.24),tan,0,-.03,.34);vmMag=add(new THREE.BoxGeometry(.045,.07,.09),poly,0,-.075,-.06);muzzleZ=-.9;
     }
-    vmHand(.015,-.1,0,.5,-.2,-.08,.3);vmHandL=vmHand(-.02,-.08,-.36,.45,-.5,.15,.42,1.2)}
+    vmHand(.015,-.1,0,.5,-.2,-.08,.3);vmHandL=vmHand(-.02,-.08,-.36,.45,-.5,.15,.42,1.2,'E')}
   else if(w.id==='blade'){
     add(new THREE.BoxGeometry(.034,.04,.13),poly,0,-.02,.06);add(new THREE.BoxGeometry(.09,.016,.025),steel,0,-.01,-.01);
     const bl=add(new THREE.BoxGeometry(.006,.045,.26),M(0xb9bec4,.28,.85),0,0,-.15);add(new THREE.BoxGeometry(.007,.012,.25),M(0x4d5258,.5,.6),0,.02,-.15);bl.scale.set(1,1,1);vmHand(0,-.022,.07,-.15,-.1,-.05,.3,1.3)}
@@ -1344,7 +1381,10 @@ function botFollow(b,dt,spd){
 function findCover(b,from){ // nearest cover cell whose crouched head is hidden from the threat
   if(!navH)navBuild();const c=[];
   for(const k of navCov){const p=nPos(k),d=Math.hypot(p.x-b.pos.x,p.z-b.pos.z);if(d<16&&Math.hypot(p.x-from.x,p.z-from.z)>6)c.push([d,p])}
-  c.sort((x,y)=>x[0]-y[0]);for(const[,p]of c.slice(0,30))if(!los(from,V(p.x,p.y+1,p.z)))return p;return null}
+  c.sort((x,y)=>x[0]-y[0]);
+  // the head must stay hidden even if the bot stops half a metre off the spot (low desks hide less than walls)
+  const hid=p=>[[0,0],[.5,.5],[-.5,.5],[.5,-.5],[-.5,-.5]].every(([ox,oz])=>!los(from,V(p.x+ox,p.y+1,p.z+oz))),list=c.slice(0,40);
+  for(const[,p]of list)if(hid(p))return p;for(const[,p]of list)if(!los(from,V(p.x,p.y+1,p.z)))return p;return null}
 function flankPoint(b){const k=b.know;if(!k)return null;const dx=k.x-b.pos.x,dz=k.z-b.pos.z,l=Math.hypot(dx,dz)||1,side=Math.random()<.5?-1:1;
   for(let n=0;n<6;n++){const off=rand(7,12)*(n%2?-side:side),f=rand(.4,.8);const q=nearOk(...nCell({x:clamp(b.pos.x+dx*f-dz/l*off,-(HALF-3),HALF-3),z:clamp(b.pos.z+dz*f+dx/l*off,-(HALF-3),HALF-3)}),0);if(q>=0)return nPos(q)}return null}
 function botsHear(at,r){for(const b of bots){if(b.dead||b.pos.distanceTo(at)>r)continue;b.know=at.clone().add(V(rand(-2.5,2.5),0,rand(-2.5,2.5)));b.know.y=b.pos.y;b.knowAt=NOW;if(b.state==='patrol'){b.state='hunt';b.path=null}}}

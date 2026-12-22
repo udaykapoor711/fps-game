@@ -50,7 +50,7 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   await waitModels(v);
   check(v.MDL.ready&&!v.MDL.fail,'the 3D character and gun models load ('+v.MDL.ms+' ms, '+(v.MDL.bytes/1024).toFixed(0)+' KB)');
   check(fetched.filter(u=>/assets\/(moves|people|rifle|sniper)\.glb$/.test(u)).length===4,'the four model files are downloaded once each (moves, office people, auto rifle, sniper)');
-  check(v.MDL.bytes<1.3e6,'the four model files together stay under 1.3 MB ('+(v.MDL.bytes/1e6).toFixed(2)+' MB)');
+  check(v.MDL.bytes<1.8e6,'the four model files together stay under 1.8 MB, the people\'s pictures load after ('+(v.MDL.bytes/1e6).toFixed(2)+' MB)');
   check(v.MDL.tpl.length===5,'there is an office person for each of the four characters and for the practice bots');
   check(v.MDL.clipsBy.length===5&&v.MDL.clipsBy.every(c=>['idle','walk','jog','run','cidle','cwalk','prone','die','aim','rest'].every(k=>c[k]&&c[k].tracks.length>0)),'every person has all ten moves copied onto their own skeleton');
   // ---------- the arena pieces ----------
@@ -124,10 +124,10 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   for(let a=0;a<6.28;a+=.4)for(const r of[0,.02,.04,.06]){tot++;rc.setFromCamera(new T.Vector2(Math.cos(a)*r/asp,Math.sin(a)*r),v.camera);if(solid(rc.intersectObjects(v.vm.children,true)))blocked++}
   check(blocked===0,'aiming the real auto rifle, nothing solid covers the middle of the sight ('+blocked+' of '+tot+' points)');
   mouse(D,'mouseup',2);await sleep(300);
-  // your sleeves match your suit
-  const shade=v.SUIT_K[v.myChar].suit[0];const sl=[];v.vm.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===shade&&o.geometry.type==='CylinderGeometry')sl.push(o)});
-  check(sl.length>0,'your first person sleeves are the colour of your character\'s jacket or shirt');
-  check(sl.every(o=>o.geometry.parameters.height<=.45),'the sleeves are shorter, so they do not fill the bottom of the screen');
+  // your arms are your own character's: sleeve, cuff and hand cut from the body, fingers curled
+  const sl=[];v.vm.traverse(o=>{if(o.isMesh&&o.userData.realArm)sl.push(o)});
+  check(sl.length===2&&sl.every(o=>o.material===v.MDL.armMat[v.myChar]),'in first person you see both arms of your own character, in their own sleeves');
+  check(sl.every(o=>{o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;return b.max.z-b.min.z<.75&&b.min.z>-.2&&o.geometry.index.count/3>300}),'each arm is a real sleeve and hand (not a box), and stops before the bottom of the screen');
   // your own body when you go down
   v.P.hp=1;v.hurt(50,{});await sleep(200);
   check(v.P.dead&&v.selfFig&&v.selfFig.group.visible&&v.selfFig.dying,'when you go down you see your own suit fall');
