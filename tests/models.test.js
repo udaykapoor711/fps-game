@@ -62,21 +62,22 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(A.hide.length>0&&A.hide.every(o=>!o.visible),'the plain boxes they replace are hidden ('+A.hide.length+' meshes)');
   check(A.show.every(o=>o.visible)&&v.solidMeshes.filter(o=>o.userData&&o.userData.kd).length>60,'the boxes that are not dressed (walls, columns, server racks, lifts) stay drawn with their own office look');
   const dressed=v.solidMeshes.filter(o=>o.userData&&o.userData.dr);const kinds={};dressed.forEach(o=>kinds[o.userData.dr]=(kinds[o.userData.dr]||0)+1);
-  check(kinds.cubicle>=10&&kinds.boxes>=10&&Object.keys(kinds).length===2,'cubicle pods get desks and computers, stacked pods become archive boxes ('+JSON.stringify(kinds)+')');
+  check(kinds.cubicle>=10&&kinds.boxes>=10&&kinds.island>=10&&Object.keys(kinds).length===3,'cubicle pods get desks and computers, stacked pods become archive boxes, open-floor islands get facing desks ('+JSON.stringify(kinds)+')');
   const smalls=v.solidMeshes.filter(o=>o.userData&&o.userData.small);
   check(smalls.length>20&&smalls.every(o=>o.userData.dr),'every cubicle pod is dressed ('+smalls.length+')');
   check(v.ARENA_MAT.screen&&v.ARENA_MAT.screen.emissiveMap,'the computer screens show a lit picture');
   check(A.tris<260e3&&A.meshes<120,'the arena adds '+(A.tris/1000).toFixed(0)+'k triangles in '+A.meshes+' draw calls');
   // every piece sits inside the box it dresses, so what you see is what blocks you and your shots
-  const boxes=dressed.map(o=>{const[w,h,d]=o.userData.sz,p=o.position;return[p.x-w/2,p.y-h/2,p.z-d/2,p.x+w/2,p.y+h/2,p.z+d/2]});let out=0,seen=0;
+  // desk islands: monitors, the low screen and plants stand up to 65 cm above the waist-high desk box; they are see-through clutter, not cover
+  const boxes=dressed.map(o=>{const[w,h,d]=o.userData.sz,p=o.position,up=o.userData.island?.65:0;return[p.x-w/2,p.y-h/2,p.z-d/2,p.x+w/2,p.y+h/2+up,p.z+d/2,up]});let out=0,seen=0;
   for(const m of A.group.children){const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i+=5){seen++;const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);
     if(!boxes.some(b=>x>=b[0]-.02&&x<=b[3]+.02&&y>=b[1]-.02&&y<=b[4]+.02&&z>=b[2]-.02&&z<=b[5]+.02))out++}}
-  check(seen>1000&&out===0,'every office prop stays inside the cubicle pod it dresses ('+out+' of '+seen+' points outside)');
+  check(seen>1000&&out===0,'every office prop stays inside the box it dresses, desk islands allowing their screens above it ('+out+' of '+seen+' points outside)');
   // each dressed box is filled from end to end
   let gaps=0;for(const b of boxes){const c=[0,0,0,0,0,0].map((_,k)=>k<3?Infinity:-Infinity);
     for(const m of A.group.children){const bb=m.geometry.boundingBox;if(bb.max.x<b[0]||bb.min.x>b[3]||bb.max.z<b[2]||bb.min.z>b[5])continue;const pa=m.geometry.attributes.position;
       for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);if(x>=b[0]-.02&&x<=b[3]+.02&&y>=b[1]-.02&&y<=b[4]+.02&&z>=b[2]-.02&&z<=b[5]+.02){c[0]=Math.min(c[0],x);c[1]=Math.min(c[1],y);c[2]=Math.min(c[2],z);c[3]=Math.max(c[3],x);c[4]=Math.max(c[4],y);c[5]=Math.max(c[5],z)}}}
-    if([0,1,2].some(k=>c[k]>b[k]+.15||c[k+3]<b[k+3]-.15))gaps++}
+    if([0,1,2].some(k=>c[k]>b[k]+.15||c[k+3]<b[k+3]-.15-(k===1?b[6]:0)))gaps++}
   check(gaps===0,'each dressed pod is filled edge to edge, partitions or boxes reaching its sides ('+gaps+' of '+boxes.length+' with a gap)');
   const solidsWith=JSON.stringify(v.solids);
   // menu: your own suit turning beside the menu

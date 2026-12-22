@@ -389,9 +389,9 @@ const crateTex=srgb(canvasTex((g,s)=>{
 },256));
 // server racks: black cabinets with perforated doors and rows of status lights
 const rackTex=srgb(canvasTex((g,s)=>{
-  g.fillStyle='#16181b';g.fillRect(0,0,s,s);const n=4,w=s/n;
-  for(let i=0;i<n;i++){const x=i*w;g.fillStyle='#22262b';g.fillRect(x+4,8,w-8,s-16);
-    for(let y=16;y<s-16;y+=5)for(let k=x+10;k<x+w-10;k+=5){g.fillStyle='#0b0c0e';g.fillRect(k,y,2.4,2.4)}
+  g.fillStyle='#2c3036';g.fillRect(0,0,s,s);const n=4,w=s/n;
+  for(let i=0;i<n;i++){const x=i*w;g.fillStyle='#3d434a';g.fillRect(x+4,8,w-8,s-16);
+    for(let y=16;y<s-16;y+=5)for(let k=x+10;k<x+w-10;k+=5){g.fillStyle='#1a1c20';g.fillRect(k,y,2.4,2.4)}
     for(let u=0;u<14;u++){const y=24+u*(s-48)/14;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+12,y,w-24,6);
       for(let l=0;l<4;l++){g.fillStyle=RND()<.75?'#38d46a':RND()<.6?'#3a9bff':'#ffb02e';g.fillRect(x+16+l*7,y+2,3,2.4)}}
     g.fillStyle='#5b6168';g.fillRect(x+w-14,s*.42,4,s*.16);g.fillStyle='#0a0b0c';g.fillRect(x,0,3,s);g.fillRect(x+w-3,0,3,s)}
@@ -428,7 +428,9 @@ const E=c=>mc['e'+c]||(mc['e'+c]=new THREE.LineBasicMaterial({color:c}));
 /* ---------- map ---------- */
 const solids=[],solidMeshes=[];
 function scaleUV(g,w,h,d){const uv=g.attributes.uv,dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*dims[f][0]/2.5,uv.getY(j)*dims[f][1]/2.5)}uv.needsUpdate=true}
+const ACCENT=[0xb7c2ae,0x9fb1c2,0xd8c3a5];
 function box(x,z,w,d,h,y=0,col=0xc9ccd1,kind='hull'){
+  if(kind==='hull'&&h>=2&&y===0&&(col===0xeeebe4||col===0xe8e4dc)){const k=Math.abs(Math.round(x*3+z*7))%7;if(k<3)col=ACCENT[k]}
   const g=new THREE.BoxGeometry(w,h,d);scaleUV(g,w,h,d);
   const rack=kind==='crate'&&(w===6.4||d===6.4),m=new THREE.Mesh(g,boxMat(rack?RACK_C[(x*7+z*3+y)&3]:col,rack?'rack':kind));m.position.set(x,y+h/2,z);
   m.castShadow=m.receiveShadow=true;m.userData.st=1;m.userData.sz=[w,h,d];m.userData.col=col;
@@ -594,6 +596,11 @@ const pads=[[-33,-33],[33,33],[33,-33],[-33,33]].map(([x,z])=>{
 // no planet or sky any more: the office is closed in by its walls, windows and ceiling
 const planetMeshes=[];let planetSeg=72;
 function planetDetail(seg){planetSeg=seg}
+// desk islands across the open floor: four desks back to back with chairs, waist-high cover, in mirrored pairs so both halves stay even
+const DESK_ISLANDS=[[-42,14],[-34,20],[-30,-38],[-28,28],[-24,-46],[-24,18],[-20,-36],[-16,24],[-6,26]];
+for(const[x,z]of DESK_ISLANDS)for(const s of[1,-1]){const b=box(s*x,s*z,3.4,3.3,.76,0,0xcdbfae,'deck');b.userData.island=1}
+{const skirt=M(0x3a3c40,.6,.1);for(const o of solidMeshes.slice()){const sz=o.userData.sz;if(!sz||o.userData.kd!=='wall'||o.position.y-sz[1]/2>.05)continue;const[w,h,d]=sz;
+  const m=deco(new THREE.BoxGeometry(w+.02,.1,d+.02),skirt,o.position.x,.05,o.position.z,false);m.userData.st=1}} // skirting boards
 const mergeInfo=[mergeStatic(scene),mergeStatic(details)];
 const SPAWNS=[[0,30],[0,-30],[33,0],[-33,0],[44,56],[-44,-56],[56,-54],[-56,54],[0,60],[0,-60],[59,10],[-59,-10],[51,0],[-51,0],[30,48],[-30,-48],[20,-28],[-20,28],[0,3.5]];
 
@@ -971,6 +978,15 @@ function arenaBuild(g){
     [dx,dz]=L(.05,-d/2+t+.55);place('computerkeyboard',dx,y0+.74,dz,ry,1.3);
     [dx,dz]=L(.1,.4);place('chairdesk',dx,y0,dz,ry+Math.PI+.25,1.5);
   }
+  for(const o of solidMeshes.filter(o=>o.userData.island)){o.userData.dr='island';const[w,h,d]=o.userData.sz,x=o.position.x,z=o.position.z,y0=o.position.y-h/2;
+    const dw=w/2-.02,dd=.74;
+    for(const i of[-.5,.5])for(const j of[-1,1]){const cx=x+i*w/2,cz=z+j*dd/2;place('desk',cx,y0,cz,j<0?Math.PI:0,0,dw,h,dd);                 // desks back to back
+      place('computerscreen',cx,y0+h,z+j*.2,j<0?0:Math.PI,1.35);place('computerkeyboard',cx+.05,y0+h,z+j*.5,j<0?Math.PI:0,1.3);
+      const sw=P.computerscreen.s.x*1.35*.86,sh=P.computerscreen.s.y*1.35*.62,geo=new THREE.PlaneGeometry(sw,sh),uv=geo.attributes.uv,k=(n++)%4,ox=(k%2)*.5,oy=(k>>1)*.5;for(let t=0;t<uv.count;t++)uv.setXY(t,ox+uv.getX(t)*.5,1-oy-.5+uv.getY(t)*.5);
+      push(ARENA_MAT.screen,geo,new THREE.Matrix4().compose(new V3(cx,y0+h+P.computerscreen.s.y*1.35*.6,z+j*(.2+P.computerscreen.s.z*1.35*.5+.004)),q.setFromAxisAngle(Y,j<0?Math.PI:0),new V3(1,1,1)),cellOf(x,z));
+      place('chairdesk',cx+.1,y0,z+j*(d/2-.36),j<0?.2:Math.PI+.2,1.4)}
+    slab(fab[0x8ea2b6]||(fab[0x8ea2b6]=new THREE.MeshStandardMaterial({color:0x8ea2b6,map:crateTex,roughness:.92,metalness:.02})),x,y0+h,z,w-.1,.36,.04); // a low fabric screen between the facing desks
+    if(n%3===0)place('pottedplant',x+w/2-.25,y0+h,z+.45,0,.95)}
   const grp=new THREE.Group();grp.name='arena';const v=new V3(),nm=new THREE.Matrix3();
   for(const{mat,list}of buckets.values()){let nv=0,ni=0;
     for(const it of list){nv+=it.geo.attributes.position.count;ni+=it.geo.index?it.geo.index.count:it.geo.attributes.position.count}
@@ -1131,7 +1147,10 @@ function buildVM(){
     vmMag=add(new THREE.BoxGeometry(.055,.16,.075),poly,0,-.12,-.07,.22);add(new THREE.BoxGeometry(.05,.12,.06),poly,0,-.1,.11,.35);
     add(new THREE.BoxGeometry(.06,.07,.2),poly,0,-.01,.27);add(new THREE.BoxGeometry(.02,.012,.3),steel,0,.058,-.05);
     }
-    const sight=M(0x141619,.45,.55);add(new THREE.BoxGeometry(.04,.014,.085),sight,0,.059,-.035);add(new THREE.BoxGeometry(.05,.012,.05),sight,0,.07,-.04);add(new THREE.BoxGeometry(.005,.045,.012),sight,-.027,.096,-.062);add(new THREE.BoxGeometry(.005,.045,.012),sight,.027,.096,-.062);add(new THREE.BoxGeometry(.059,.006,.04),sight,0,.1215,-.052);add(new THREE.PlaneGeometry(.049,.044),new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.06,depthWrite:false,toneMapped:false}),0,.097,-.064);
+    // a compact tube red-dot sight on its mount, centred on the eye line: hollow, so the middle of the view stays clear
+    const sight=new THREE.MeshStandardMaterial({color:0x17191c,roughness:.45,metalness:.55,side:THREE.DoubleSide});add(new THREE.BoxGeometry(.03,.016,.07),sight,0,.06,-.045);
+    add(new THREE.CylinderGeometry(.027,.027,.055,24,1,true),sight,0,.094,-.055,Math.PI/2);add(new THREE.TorusGeometry(.027,.004,8,24),sight,0,.094,-.0825);add(new THREE.TorusGeometry(.027,.004,8,24),sight,0,.094,-.0275);
+    add(new THREE.CircleGeometry(.026,24),new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:.07,depthWrite:false,toneMapped:false}),0,.094,-.08);
     muzzleZ=-.63;
     vmHand(.015,-.095,-.02,.5,-.2,-.08,.3);vmHandL=vmHand(-.02,-.075,-.3,.45,-.5,.15,.42,1.2)}
   else if(w.id==='rail'){
