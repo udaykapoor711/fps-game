@@ -69,12 +69,13 @@ const wheel=(p,deltaY,ctrlKey=false)=>p.w.dispatchEvent(new p.w.WheelEvent('whee
   v.navBuild();
   const reach=v.SPAWNS.filter(([x,z])=>{const p=v.navPath(V(0,0,30),V(x,v.groundAt(x,z),z));return p&&p.length>0}).length;
   check(reach===v.SPAWNS.length,'every spawn point can be walked to from the middle, through the doorways ('+reach+' of '+v.SPAWNS.length+')');
-  check(!v.los(V(0,1.6,25),V(50,1.6,50))&&!v.los(V(0,1.6,25),V(0,1.6,55))&&!v.los(V(30,1.6,0),V(55,1.6,0)),'buildings, container stacks and walls block sight from the middle');
-  check(v.los(V(51,4.6,0),V(20,1.6,20))&&v.los(V(-51,4.6,0),V(-20,1.6,-20)),'standing on the raised walkways you can see over their wall toward the middle');
-  check(!v.los(V(51,4.06,0),V(20,1.6,20)),'crouching on a walkway hides you behind its rail');
-  {let lines=0;for(let x=-H+4;x<=H-4;x+=4){let run=0,best=0;for(let z=-H+4;z<=H-4;z+=4){if(v.los(V(x,1.6,z),V(x,1.6,z+4)))run+=4;else run=0;best=Math.max(best,run)}if(best>=100)lines++}
-    check(lines===0,'no straight lane stays open for 100 m from end to end ('+lines+' lanes)')}
-  check(v.solidMeshes.filter(m=>m.material&&m.material.bumpMap).length>100,'walls, decks and containers have relief maps for depth');
+  check(!v.los(V(0,1.6,12),V(40,1.6,12))&&!v.los(V(25.5,1.6,0),V(25.5,1.6,24.5))&&!v.los(V(30,1.6,45),V(30,1.6,58)),'cabinets, desk legs and the frosted glass cabins block sight from the walkway and the aisles');
+  {const down=([ax,az])=>{for(let x=14.5;x<61;x+=1)for(const ez of[6.6,-6.6])if(v.los(V(x,v.OF.DESK+1.6,Math.sign(az)>=0?6.6:-6.6),V(ax,1.2,az)))return true;return false};
+   check(down([25.5,0])&&down([49.5,0]),'from the edge of a desk you can shoot down at players in the aisle below')}
+  check(!v.los(V(31.5,v.OF.DESK+1.6,15),V(31.5,1,12)),'under a desk you are hidden from someone standing on top of it');
+  {let lines=0;for(let x=-8;x<=8;x+=4){let run=0,best=0;for(let z=-H+4;z<=H-4;z+=4){if(v.los(V(x,1.6,z),V(x,1.6,z+4)))run+=4;else run=0;best=Math.max(best,run)}if(best>=100)lines++}
+    check(lines===0,'boxes and a bin out on the walkway: no straight lane down it stays open for 100 m ('+lines+' lanes)')}
+  check(v.solidMeshes.filter(m=>m.material&&m.material.map).length>150,'desks, cabinets, frosted glass and chairs are drawn with their own grain, doors and weave');
   // ---------- practice match, then aiming ----------
   $(D,'soloBtn').click();await sleep(1200);v.P.inv=1e12;v.bots.forEach(b=>{b.dead=true;b.respawnAt=1e12;b.av.group.visible=false});
   v.P.pos.set(0,0,30);v.P.vel.set(0,0,0);

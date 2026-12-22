@@ -68,6 +68,7 @@ const $=(p,id)=>p.d.getElementById(id);
   await sleep(500);const s1=v.sndCount.step||0;await sleep(1000);check((v.sndCount.step||0)===s1,'standing still makes no footsteps');
   // drone footsteps are positioned
   const b=v.bots[0];b.dead=false;b.respawnAt=1e12;b.av.group.visible=true;b.pos.set(8,0,30);b.state='patrol';b.path=null;b.pathAt=-9;b.know=null;b.knowAt=-99;b.wantCover=false;b.ammo=24;b.nextShot=1e12;b.reloadAt=0;b.spotAt=-1;b.stance=0;
+  b.pos.set(1,0,16);b.path=v.navPath(b.pos,b.pos.clone().set(1,0,-30));b.pi=0; // a straight walk down the walkway
   v.P.stance=2;const k2=A.nodes.length,s2=v.sndCount.step||0;await sleep(2000);const bs=(v.sndCount.step||0)-s2;
   check(bs>=3&&A.nodes.slice(k2).some(n=>n.kind==='panner'),'a walking drone makes footsteps you can place ('+bs+' in 2 s)');
   b.dead=true;b.av.group.visible=false;v.P.stance=0;

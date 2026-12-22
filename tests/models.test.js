@@ -53,32 +53,20 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(v.MDL.bytes<1.8e6,'the four model files together stay under 1.8 MB, the people\'s pictures load after ('+(v.MDL.bytes/1e6).toFixed(2)+' MB)');
   check(v.MDL.tpl.length===5,'there is an office person for each of the four characters and for the practice bots');
   check(v.MDL.clipsBy.length===5&&v.MDL.clipsBy.every(c=>['idle','walk','jog','run','cidle','cwalk','prone','die','aim','rest'].every(k=>c[k]&&c[k].tracks.length>0)),'every person has all ten moves copied onto their own skeleton');
-  // ---------- the arena pieces ----------
-  for(let i=0;i<80&&!v.ARENA.ready&&!v.ARENA.fail;i++)await sleep(100);
-  const A=v.ARENA;check(A.ready&&!A.fail,'the 3D arena pieces load ('+A.ms+' ms, '+(A.bytes/1024).toFixed(0)+' KB)');
-  check(fetched.filter(u=>/assets\/arena\.glb$/.test(u)).length===1,'the arena pieces come as one file, downloaded once');
-  check(A.bytes<600e3,'the arena file stays under 600 KB ('+(A.bytes/1024).toFixed(0)+' KB)');
-  check(A.group&&A.group.visible&&A.group.parent===v.scene,'the arena pieces are shown');
-  check(A.hide.length>0&&A.hide.every(o=>!o.visible),'the plain boxes they replace are hidden ('+A.hide.length+' meshes)');
-  check(A.show.every(o=>o.visible)&&v.solidMeshes.filter(o=>o.userData&&o.userData.kd).length>60,'the boxes that are not dressed (walls, columns, server racks, lifts) stay drawn with their own office look');
-  const dressed=v.solidMeshes.filter(o=>o.userData&&o.userData.dr);const kinds={};dressed.forEach(o=>kinds[o.userData.dr]=(kinds[o.userData.dr]||0)+1);
-  check(kinds.cubicle>=10&&kinds.boxes>=10&&kinds.island>=10&&Object.keys(kinds).length===3,'cubicle pods get desks and computers, stacked pods become archive boxes, open-floor islands get facing desks ('+JSON.stringify(kinds)+')');
-  const smalls=v.solidMeshes.filter(o=>o.userData&&o.userData.small);
-  check(smalls.length>20&&smalls.every(o=>o.userData.dr),'every cubicle pod is dressed ('+smalls.length+')');
-  check(v.ARENA_MAT.screen&&v.ARENA_MAT.screen.emissiveMap,'the computer screens show a lit picture');
-  check(A.tris<260e3&&A.meshes<120,'the arena adds '+(A.tris/1000).toFixed(0)+'k triangles in '+A.meshes+' draw calls');
-  // every piece sits inside the box it dresses, so what you see is what blocks you and your shots
-  // desk islands: monitors, the low screen and plants stand up to 65 cm above the waist-high desk box; they are see-through clutter, not cover
-  const boxes=dressed.map(o=>{const[w,h,d]=o.userData.sz,p=o.position,up=o.userData.island?.65:0;return[p.x-w/2,p.y-h/2,p.z-d/2,p.x+w/2,p.y+h/2+up,p.z+d/2,up]});let out=0,seen=0;
-  for(const m of A.group.children){const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i+=5){seen++;const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);
-    if(!boxes.some(b=>x>=b[0]-.02&&x<=b[3]+.02&&y>=b[1]-.02&&y<=b[4]+.02&&z>=b[2]-.02&&z<=b[5]+.02))out++}}
-  check(seen>1000&&out===0,'every office prop stays inside the box it dresses, desk islands allowing their screens above it ('+out+' of '+seen+' points outside)');
-  // each dressed box is filled from end to end
-  let gaps=0;for(const b of boxes){const c=[0,0,0,0,0,0].map((_,k)=>k<3?Infinity:-Infinity);
-    for(const m of A.group.children){const bb=m.geometry.boundingBox;if(bb.max.x<b[0]||bb.min.x>b[3]||bb.max.z<b[2]||bb.min.z>b[5])continue;const pa=m.geometry.attributes.position;
-      for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);if(x>=b[0]-.02&&x<=b[3]+.02&&y>=b[1]-.02&&y<=b[4]+.02&&z>=b[2]-.02&&z<=b[5]+.02){c[0]=Math.min(c[0],x);c[1]=Math.min(c[1],y);c[2]=Math.min(c[2],z);c[3]=Math.max(c[3],x);c[4]=Math.max(c[4],y);c[5]=Math.max(c[5],z)}}}
-    if([0,1,2].some(k=>c[k]>b[k]+.15||c[k+3]<b[k+3]-.15-(k===1?b[6]:0)))gaps++}
-  check(gaps===0,'each dressed pod is filled edge to edge, partitions or boxes reaching its sides ('+gaps+' of '+boxes.length+' with a gap)');
+  // ---------- the full-size office ----------
+  const OF=v.OF,S=v.solids,V3=(x,y,z)=>new T.Vector3(x,y,z);
+  check(!fetched.some(u=>/arena\.glb/.test(u)),'the office furniture is built in code: no furniture file to download');
+  const tops=S.filter(s=>Math.abs(s.y1-OF.DESK)<.01&&s.x1-s.x0>40),seats=S.filter(s=>Math.abs(s.y1-OF.SEAT)<.01&&s.x1-s.x0>4&&s.x1-s.x0<5),keys=S.filter(s=>Math.abs(s.y1-OF.DESK-.3)<.01&&s.x1-s.x0>4);
+  check(tops.length===16&&seats.length===64&&keys.length===64,'16 long desk tops 7.4 m up, with 64 desks, 64 keyboards and 64 chairs ('+tops.length+', '+keys.length+', '+seats.length+')');
+  // every chair can be climbed from beside it with the double jump, and from every seat a desk is in reach
+  let fromFloor=0,toDesk=0;for(const c of seats){const cx=(c.x0+c.x1)/2,cz=(c.z0+c.z1)/2;
+    if([[c.x1+1,cz],[c.x0-1,cz],[cx,c.z1+1],[cx,c.z0-1]].some(([x,z])=>!v.blocked(V3(x,.05,z),.4,1.7)&&v.climbTop(V3(x,0,z))===c.y1))fromFloor++;
+    const back=S.find(o=>o.y0>OF.SEAT&&o.z1-o.z0<1&&o.x0<cx&&o.x1>cx&&Math.abs((o.z0+o.z1)/2-cz)<3),dir=Math.sign(cz-(back.z0+back.z1)/2);
+    const t=v.climbTop(V3(cx,c.y1,cz+dir*1.6));if(t!==null&&t>=OF.DESK-.01&&t<=OF.DESK+.31)toDesk++}
+  check(fromFloor===seats.length,'every one of the '+seats.length+' chairs can be climbed from beside it with a double jump ('+fromFloor+')');
+  check(toDesk===seats.length,'from every seat a double jump reaches the desk it is pulled up to ('+toDesk+')');
+  check(v.climbTop(V3(0,0,0))===null&&v.climbTop(V3(tops[0].x0+6,0,tops[0].z1+1))===null,'out in the open, or straight from the floor to a desk 7.4 m up, the second jump is just a jump');
+  {const ce=v.scene.getObjectByName('ceiling');check(ce&&ce.position.y===OF.CEIL&&S.some(s=>s.y1===OF.CAB+1.2),'a 34 m ceiling over oak cabinets with planters, 12 m to the top of the planter tray')}
   const solidsWith=JSON.stringify(v.solids);
   // menu: your own suit turning beside the menu
   await sleep(300);const sf=v.showFig;
@@ -136,17 +124,11 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   const cb=$(D,'sMdl');cb.checked=false;cb.dispatchEvent(new D.w.Event('change'));await sleep(50);
   const b2=v.bots[0];check(!b2.av.m&&b2.av.fig.visible,'turning off 3D models in settings brings back the light blocky figures');
   cb.checked=true;cb.dispatchEvent(new D.w.Event('change'));await sleep(50);check(!!v.bots[0].av.m,'turning them back on dresses everyone again');
-  check(v.ARENA.group.visible&&v.ARENA.hide.every(o=>!o.visible),'the arena pieces come back with the other models');
-  cb.checked=false;cb.dispatchEvent(new D.w.Event('change'));await sleep(50);
-  check(!v.ARENA.group.visible&&v.ARENA.hide.every(o=>o.visible),'with 3D models off the arena goes back to the plain boxes');
-  cb.checked=true;cb.dispatchEvent(new D.w.Event('change'));await sleep(50);
   check(D.errs.length===0,'no errors'+(D.errs.length?': '+D.errs[0]:''));
   // ---------- if the models can't load, the game still plays ----------
   const F=await open('F',{fail:true});const vf=F.w.__vl;await waitModels(vf);
   check(!vf.MDL.ready&&!!vf.MDL.fail,'when the model files can\'t be downloaded the game notices');
-  for(let i=0;i<30&&!vf.ARENA.fail;i++)await sleep(100);
-  check(!vf.ARENA.ready&&!!vf.ARENA.fail&&!vf.ARENA.group&&vf.scene.children.some(o=>o.isMesh&&o.visible&&o.userData.src&&o.userData.src.some(s=>s.userData.small)),'when the arena file can\'t be downloaded the plain boxes stay');
-  check(JSON.stringify(vf.solids)===solidsWith,'the walls, cover and crates you bump into and shoot are exactly the same with or without the arena models ('+vf.solids.length+' boxes)');
+  check(JSON.stringify(vf.solids)===solidsWith,'the office, its cover and everything you climb are exactly the same with or without the model files ('+vf.solids.length+' boxes)');
   $(F,'soloBtn').click();await sleep(500);const bf=vf.bots[0];
   check(!bf.av.m&&bf.av.fig.visible&&bf.av.parts.length===11,'and plays on with the blocky figures and the same hit zones');
   vf.damageBot(bf,999,0);check(!bf.av.group.visible,'without models an eliminated opponent disappears at once, as before');

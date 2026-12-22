@@ -4,28 +4,28 @@
 
 `cd tests && npm install && npm test` runs the real `index.html` in jsdom (Node 22, jsdom 24.1.3) with a stub WebGL renderer, a stub Web Audio context and a mock PeerJS broker that links several pages in one process.
 
-Latest run on the `office` branch, all passing:
+Latest run on the `office3` branch (tiny players in a full-size office), all passing:
 
 | Suite | Checks | What it covers |
 |---|---|---|
 | feel | 18 | movement, acceleration, recoil, sights, reload, effect pooling |
 | hud | 40 | menus, settings, key rebinding, graphics presets, volume, mini map, damage direction |
-| multiplayer | 40 | rooms by code, joining, hits, kills, assists, grenades, revive, match flow |
+| multiplayer | 41 | rooms by code, joining, hits, kills, assists, grenades, revive, match flow, a double jump beside a chair landing on its seat, a second one from the seat landing on the desk, and a single jump not reaching either |
 | net | 35 | ping, host hit checks against forged claims, walls, lag compensation, teleport and speed flags, smooth remote movement, reconnect, team deathmatch, host leaving |
-| bots | 31 | navigation grid, cover that stays hidden even half a metre off the spot, paths, difficulty, reaction time, reloads, hearing, cover, flanking, never stuck |
+| bots | 33 | navigation grid on two and a half levels (floor, chair seats, desk tops), desk tops walkable, paths from the walkway up onto a desk through a seat and never in one step from the floor, cover that stays hidden even half a metre off the spot, difficulty, reaction time, reloads, hearing, flanking, never stuck |
 | audio | 15 | positioned sound, listener following the view, layered gunfire, room echo, footsteps, ambience |
 | visual | 15 | first-person hands, reload hand, bullet marks, scorches, casings, office details (windows, signs, radiators) never blocking play |
-| perf | 24 | merged geometry, hits landing where walls are drawn, shadows per preset, contact shadows, the office ceiling and its lights, automatic resolution |
+| perf | 25 | merged geometry, hits landing where the office is drawn (also through a cabinet), shadows per preset, contact shadows on the floor, mid jump and on a desk top, the dark ceiling with its zigzag light strips drawn as one, automatic resolution |
 | mobile | 46 | touch mode, phone-detected landscape message, full screen on first tap, iPhone home screen tip, move stick, look drag, both fire buttons, weapon tabs, every button, aim look speed, button size and left fire settings, two thumbs at once, pause, portrait pause, layout at 10 screen sizes and 3 button sizes, app manifest |
-| round2 | 56 | four office characters (Manager, Intern, IT tech, Director) and the bots' own look with the same hit zones, suit choice shared with other players, the 128 m map (hangars with doorways, container yards, walls with doors, raised walkways, spawns clear and inside the edge), cover blocking sight lines, walkway sight lines, aim by right click tap or hold, Ctrl+click, sniper double click, E key, trackpad pinch, two finger scroll that no longer switches weapons by accident, footstep variations, reflections, no errors |
+| round2 | 56 | four office characters (Manager, Intern, IT tech, Director) and the bots' own look with the same hit zones, suit choice shared with other players, the full-size office (spawns clear and inside the walls, cabinets, desk legs and glass blocking sight, shooting down from a desk edge, hiding under a desk, no open 100 m lane down the walkway), aim by right click tap or hold, Ctrl+click, sniper double click, E key, trackpad pinch, two finger scroll, footstep variations, reflections, no errors |
 | aim | 19 | the auto rifle's name, nothing solid covering the middle of the sight, the red dot exactly on the bullet line, aimed shots landing under the dot (also on a wall), hip shots landing inside the crosshair gap, spread growing while spraying with the crosshair opening to match and settling after, shots following recoil, the sniper keeping its scope |
-| models | 53 | the people, the moves and both rifles load (four files, under 1.8 MB; the people's pictures load after), every person getting all ten moves copied onto their own skeleton, your character turning on the menu and changing when you pick another, the same 11 hit zones with the model's head on the head zone standing, crouching and lying down, idle, run and crouch walk blending, the right gun for the weapon held, opponents falling when eliminated, the real rifle in first person with nothing covering the sight, both first-person arms cut from your own character (a real sleeve and hand, not a box), bodies drawn with skinning on, the settings switch, the office furniture loading as one file, cubicle pods getting desks and computers, stacked pods becoming archive boxes and open-floor islands getting facing desks, every prop staying inside the box it dresses (island screens may stand up to 65 cm above the desk), every pod filled edge to edge, lit computer screens, the same collision boxes with or without the furniture, and the game playing on with plain figures and boxes if the model files can't load |
+| models | 44 | the people, the moves and both rifles load (four files, no furniture file any more; the people's pictures load after), every person getting all ten moves on their own skeleton, your character on the menu, the same 11 hit zones with the model's head on the head zone standing, crouching and lying down, idle, run and crouch walk blending, the right gun for the weapon held, opponents falling when eliminated, the real rifle in first person with nothing covering the sight, first-person arms cut from your own character, skinning on, the settings switch, the office: 16 desk rows, 64 keyboards and 64 chair seats, every chair climbable from some side and every seat leading up to its desk, a double jump in open air doing nothing extra, the ceiling and the planter trays on the cabinets, and the game playing on with plain figures if the model files can't load |
 
-Total: 392 checks.
+Total: 387 checks. (The old furniture file and its checks are gone; the new office checks replace them.)
 
 ### Real 3D renders
 
-The jsdom tests use a stub renderer, so they can't show how the game looks. For the `fix3d`, `office` and `office2` rounds the real `index.html` was also drawn with real WebGL (headless-gl in Xvfb, software rendering) from the same spots before and after the fixes: first person view, a bot up close, containers, small crates, walls, a hangar and the menu suit. For the office round: first person with the auto rifle and while aiming, cubicles, server rows, a meeting room, a wooden mezzanine, the windows, all five characters up close and at fighting distance, both rifles up close, the menu and a phone-sized landscape screen. Software rendering is slow (about 15 fps), so frame rate there says nothing about a real GPU.
+The jsdom tests use a stub renderer, so they can't show how the game looks. For the `fix3d`, `office` and `office2` rounds the real `index.html` was also drawn with real WebGL (headless-gl in Xvfb, software rendering) from the same spots before and after the fixes: first person view, a bot up close, containers, small crates, walls, a hangar and the menu suit. For the office round: first person with the auto rifle and while aiming, cubicles, server rows, a meeting room, a wooden mezzanine, the windows, all five characters up close and at fighting distance, both rifles up close, the menu and a phone-sized landscape screen. For the `office3` round (tiny players in a full-size office): a view from a person's eye height down the walkway, matched to the angle of the reference photo, the same walkway at tiny player height, under a desk, on a desk top, on a cabinet, people standing on a desk up close, a bot on a chair seat, and the view shooting down from a desk edge. A headless double jump run landed on a seat (4.8 m in game units) and then on the desk (7.7). Software rendering is slow (about 15 fps), so frame rate there says nothing about a real GPU.
 
 The net suite depends on real timers. Its reconnect check used to look once, 0.3 s after the drop, and could miss the message when the test reconnected faster than that; it now watches for the message during that time.
 
@@ -33,14 +33,16 @@ The net suite depends on real timers. Its reconnect check used to look once, 0.3
 
 | File | Size | Compressed (gzip) |
 |---|---|---|
-| index.html | 206 KB | 71 KB |
+| index.html (the whole office is built in here) | 214 KB | 75 KB |
 | vendor/three.min.js (r128) | 603 KB | 149 KB |
 | vendor/peerjs.min.js (1.5.4) | 93 KB | 25 KB |
-| vendor/GLTFLoader.js + SkeletonUtils.js | 106 KB | 24 KB |
-| assets/trooper.glb (animated body) | 659 KB | 327 KB |
-| assets/rifle.glb + sniper.glb | 165 KB | 38 KB |
-| assets/arena.glb + arena-crates.jpg (arena pieces) | 408 KB | 134 KB |
-| Total | about 2.2 MB | about 770 KB |
+| vendor/GLTFLoader.js + SkeletonUtils.js | 108 KB | 24 KB |
+| assets/people.glb + assets/people/ pictures (office people) | 2.2 MB | about 1.7 MB (the pictures are already compressed) |
+| assets/moves.glb (animations) | 211 KB | 76 KB |
+| assets/rifle.glb + sniper.glb | 390 KB | 76 KB |
+| Total | about 3.8 MB | about 2.3 MB |
+
+The office round (`office3`) dropped the 118 KB furniture file (`assets/arena.glb`): desks, chairs, monitors, keyboards, cabinets, plants and the ceiling are built in code.
 
 The 3D models and arena pieces load after the menu is already showing, so the game starts as fast as before; the built-in figures and plain boxes are used until the models arrive, and for good if they fail to load or are turned off in Settings. Turning the models off skips their download. Textures and sounds are still generated in the browser.
 
@@ -53,8 +55,8 @@ A practice round with three bots drew about 311 objects before phase 7 and about
 - Frame rate and frame time. This environment has no GPU and no real browser, so the 60 FPS laptop and 30 FPS low-end targets are not measured. Use the Show performance switch in settings during play to read FPS, frame time, draw calls and resolution.
 - How it looks: lighting, shadows, materials, the planet, effects, and how the 3D characters' animations look in motion.
 - How the 3D characters affect frame rate on phones. Each one is a skinned model of about 14,000 triangles plus armour; a full room of 5 players is about 75,000 extra triangles.
-- How the 3D arena affects frame rate on phones. It adds about 227,000 triangles in about 60 draw calls (walls, pillars, containers and crates), drawn in four map quarters so the ones behind you are skipped. If a phone struggles, turning off "3D models" in Settings goes back to the plain boxes.
-- How the arena pieces look under the game's real lighting and shadows. The pictures sent so far come from a simple software renderer.
+- How the office affects frame rate on phones. Counted in the test page, the whole office is about 56,000 triangles in about 105 drawn objects (the `office2` version was about 201,000 in 166), plus about 22,000 for the people in a practice round.
+- How the office looks under a real GPU. The pictures sent so far come from a software renderer.
 - How it sounds through real speakers or headphones.
 - Pointer lock, fullscreen and audio start rules in each real browser.
 - Real network conditions between two homes. PeerJS uses its free public signalling server and public STUN; some strict networks (some offices, schools, mobile carriers) block direct peer connections, and there is no relay (TURN) server.

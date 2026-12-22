@@ -70,7 +70,7 @@ const shoot=async p=>{mouse(p,'mousedown');await sleep(60);mouse(p,'mouseup');aw
   check(vA.hitStats.bad-bad0>=4,'host refused the forged claims ('+(vA.hitStats.bad-bad0)+' refused)');
   // wall between shooter and target
   const wallZ=(()=>{for(let z=29;z>-30;z-=.5){const a=new V3(-20,1.2,z),b=new V3(20,1.2,z);if(!vA.los(a,b))return null}return null})();
-  {let spot=null;for(let x=-36;x<=36&&!spot;x+=2)for(let z=-36;z<=36&&!spot;z+=2){const a=new V3(x,1.2,z),b=new V3(x,1.2,z-6),free=q=>!vA.blocked(new V3(q.x,0,q.z),.5,1.8)&&vA.groundAt(q.x,q.z)===0;if(free(a)&&free(b)&&[.5,1.2,1.9].every(y=>!vA.los(new V3(x,y,z),new V3(x,y,z-6)))){spot=[x,z]}}
+  {let spot=null;for(let x=-60;x<=60&&!spot;x+=2)for(let z=-60;z<=60&&!spot;z+=2){const a=new V3(x,1.2,z),b=new V3(x,1.2,z-6),free=q=>!vA.blocked(new V3(q.x,0,q.z),.5,1.8)&&vA.groundAt(q.x,q.z)===0;if(free(a)&&free(b)&&[.5,1.2,1.9].every(y=>!vA.los(new V3(x,y,z),new V3(x,y,z-6)))){spot=[x,z]}}
    if(spot){place(PC,spot[0],spot[1],0,-.06);place(PB,spot[0],spot[1]-6,0);await sleep(1800);const o=new V3(spot[0],1.62,spot[1]),dd=new V3(spot[0],1.2,spot[1]-6).sub(o).normalize();
      vC.sendHit(idB,15,'carbine',{o,d:dd,s:9300},false);await sleep(400);check(PB.hp===100,'a hit through a wall is refused')}
    else check(false,'found a wall for the wall test')}

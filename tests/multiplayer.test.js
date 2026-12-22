@@ -54,13 +54,19 @@ let fails=0;const check=(c,msg)=>{console.log((c?'PASS ':'FAIL ')+msg);if(!c)fai
   // movement
   const PA=A.w.__vl.P,PB=B.w.__vl.P,PC=C.w.__vl.P;
   const z0=PA.pos.clone();key(A,'KeyW');await sleep(500);key(A,'KeyW','keyup');check(PA.pos.distanceTo(z0)>1,'W moves player ('+PA.pos.distanceTo(z0).toFixed(2)+'m)');
-  // jump onto crate: stand next to crate at (24,30) [crate 23..25, 29..31], jump forward
-  PA.pos.set(24,0,32.5);PA.vel.set(0,0,0);PA.yaw=0;await sleep(100);
-  key(A,'KeyW');await sleep(150);key(A,'Space');await sleep(500);key(A,'KeyW','keyup');key(A,'Space','keyup');await sleep(400);
-  check(Math.abs(PA.pos.y-1.2)<.05,'jumped and landed on a crate top (y='+PA.pos.y.toFixed(2)+')');
-  // stairs: walk up centre stairs from z=12 toward z=0
-  PA.pos.set(0,0,12);PA.yaw=0;PA.vel.set(0,0,0);await sleep(100);key(A,'KeyW');await sleep(1600);key(A,'KeyW','keyup');await sleep(200);
-  check(Math.abs(PA.pos.y-3)<.05,'walked up stairs onto the centre platform (y='+PA.pos.y.toFixed(2)+')');
+  // double jump up onto a chair: stand beside the seat, jump, jump again in the air
+  const sol=A.w.__vl.solids,OF=A.w.__vl.OF,seat=sol.find(o=>Math.abs(o.y1-OF.SEAT)<.01&&o.x1-o.x0>4&&o.x0>15&&o.z0>0),scz=(seat.z0+seat.z1)/2,scx=(seat.x0+seat.x1)/2;
+  PA.pos.set(seat.x1+1,0,scz);PA.vel.set(0,0,0);PA.yaw=Math.PI/2;PA.stance=0;await sleep(150);
+  key(A,'KeyW');key(A,'Space');await sleep(120);key(A,'Space','keyup');await sleep(120);key(A,'Space');await sleep(60);key(A,'Space','keyup');await sleep(700);key(A,'KeyW','keyup');await sleep(400);
+  check(Math.abs(PA.pos.y-OF.SEAT)<.05,'a double jump from beside a chair lands you on its seat (y='+PA.pos.y.toFixed(2)+')');
+  // and from the seat onto the desk it is pulled up to
+  const chairBack=sol.find(o=>o.y0>OF.SEAT&&o.z1-o.z0<1&&o.x0<scx&&o.x1>scx&&Math.abs((o.z0+o.z1)/2-scz)<3),dir=Math.sign(scz-(chairBack.z0+chairBack.z1)/2);
+  PA.pos.set(scx,OF.SEAT,scz+dir*1.6);PA.vel.set(0,0,0);PA.yaw=dir>0?Math.PI:0;await sleep(150);
+  key(A,'KeyW');key(A,'Space');await sleep(120);key(A,'Space','keyup');await sleep(120);key(A,'Space');await sleep(60);key(A,'Space','keyup');await sleep(700);key(A,'KeyW','keyup');await sleep(400);
+  check(PA.pos.y>OF.DESK-.05&&PA.pos.y<OF.DESK+.4,'a double jump from the seat lands you on the desk or its keyboard (y='+PA.pos.y.toFixed(2)+')');
+  // a single jump from the floor does not reach a seat
+  PA.pos.set(seat.x1+1,0,scz);PA.vel.set(0,0,0);PA.yaw=Math.PI/2;await sleep(150);key(A,'KeyW');key(A,'Space');await sleep(100);key(A,'Space','keyup');await sleep(900);key(A,'KeyW','keyup');await sleep(300);
+  check(PA.pos.y<1,'one jump alone does not reach a seat (y='+PA.pos.y.toFixed(2)+')');
   // stances
   await tap(B,'KeyC');check(PB.stance===1,'C crouches');await tap(B,'KeyZ');check(PB.stance===2,'Z goes prone');await sleep(200);
   const rb=[...A.w.__vl.remotes.values()].find(r=>r.name==='Bravo');check(rb&&rb.pr.st===2,'others see prone stance');

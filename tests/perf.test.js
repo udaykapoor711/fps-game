@@ -47,9 +47,9 @@ const $=(p,id)=>p.d.getElementById(id);
   const merged=v.scene.children.filter(c=>c.userData.merged);
   check(merged.every(m=>m.geometry.boundingSphere&&m.geometry.index&&m.geometry.attributes.normal.count===m.geometry.attributes.position.count),'merged meshes carry normals, texture coordinates and bounds');
   // a merged wall still occupies the same place it used to: compare a ray against the hidden box and the merged look
-  {const ray=new T.Raycaster(V(0,1.5,30),V(0,0,1));const a=ray.intersectObjects(v.solidMeshes,false)[0],b=ray.intersectObjects(merged,false)[0];
+  {const ray=new T.Raycaster(V(0,1.5,30),V(0,0,1));const a=ray.intersectObjects(v.solidMeshes.filter(m=>!m.userData.hid),false)[0],b=ray.intersectObjects(merged,false)[0];
    check(a&&b&&Math.abs(a.distance-b.distance)<1e-3,'the merged bulkhead is drawn exactly where hits land ('+(a&&a.distance.toFixed(3))+' vs '+(b&&b.distance.toFixed(3))+' m)')}
-  check(!v.los(V(0,1.5,30),V(0,1.5,50))&&v.los(V(0,1.5,30),V(0,1.5,35)),'walls still block line of sight after merging');
+  check(!v.los(V(0,1.5,12),V(30,1.5,12))&&v.los(V(0,1.5,12),V(0,1.5,17)),'cabinets and desks still block line of sight after merging');
   $(D,'soloBtn').click();await sleep(1200);
   // figures: decorative pieces merged, hit parts kept
   const av=v.bots[0].av;let meshes=0;av.group.traverse(o=>{if(o.isMesh)meshes++});
@@ -59,20 +59,22 @@ const $=(p,id)=>p.d.getElementById(id);
   const setG=async k=>{v.cfg.gfx=k;v.applyGfx();await sleep(50)};
   await setG('medium');const sm=v.renderer.shadowMap;
   check(sm.enabled&&sm.autoUpdate===false&&sm.needsUpdate===true,'Medium draws station shadows once and keeps them');
-  check(!v.figCast&&av.parts.every(p=>!p.castShadow)&&draws().cast<25,'Medium: pilots use soft contact shadows instead of redrawing sun shadows ('+draws().cast+' shadow casters)');
+  check(!v.figCast&&av.parts.every(p=>!p.castShadow)&&draws().cast<40,'Medium: pilots use soft contact shadows instead of redrawing sun shadows ('+draws().cast+' shadow casters)');
   await setG('high');check(sm.autoUpdate===true&&v.figCast&&av.parts.every(p=>p.castShadow),'High keeps live sun shadows from every pilot');
   await setG('low');check(!sm.enabled,'Low turns sun shadows off');
   // planet detail
   const segs=()=>v.planetMeshes.map(([m])=>m.geometry.parameters.widthSegments).join();
   await setG('low');const lo=segs();await setG('high');const hi=segs();await setG('medium');const me=segs();
-  {const ce=v.scene.getObjectByName('ceiling'),li=v.scene.getObjectByName('lights');check(v.planetMeshes.length===0&&ce&&!ce.castShadow&&li&&li.count>=300,'no planet any more: a ceiling of tiles and '+(li?li.count:0)+' light panels closes the office in, and the ceiling casts no shadow')}
+  {const ce=v.scene.getObjectByName('ceiling'),li=v.scene.getObjectByName('lights');check(v.planetMeshes.length===0&&ce&&!ce.castShadow&&ce.position.y>=v.OF.CEIL-.01&&li&&li.isInstancedMesh&&li.count>=60,'a dark open ceiling '+(ce?ce.position.y:0)+' m up with '+(li?li.count:0)+' zigzag light strips, drawn as one, and the ceiling casts no shadow')}
   // contact shadows follow the ground
-  const b=v.bots[0];v.blobTick();const bw=V();av.blob.getWorldPosition(bw);
+  const b=v.bots[0];av.group.position.set(1,0,-30);av.group.updateMatrixWorld(true);v.blobTick();const bw=V();av.blob.getWorldPosition(bw);
   check(av.blob.visible&&Math.abs(bw.y-(v.floorBelow(av.group.position.x,av.group.position.y,av.group.position.z)+.02))<.03,'each pilot has a contact shadow on the deck under them');
-  const gy=av.group.position.y;av.group.position.y=gy+2.5;v.blobTick();av.blob.getWorldPosition(bw);
+  const gy=av.group.position.y;av.group.position.y=gy+2.5;av.group.updateMatrixWorld(true);v.blobTick();av.blob.getWorldPosition(bw);
   check(Math.abs(bw.y-(v.floorBelow(av.group.position.x,gy+2.5,av.group.position.z)+.02))<.03&&av.blob.scale.x>1.5,'mid jump the shadow stays on the deck and spreads ('+bw.y.toFixed(2)+' m)');
+  av.group.position.set(31.5,v.OF.DESK,15);av.group.updateMatrixWorld(true);v.blobTick();av.blob.getWorldPosition(bw);
+  check(av.blob.visible&&Math.abs(bw.y-(v.OF.DESK+.02))<.05,'standing on a desk, the shadow sits on the desk top ('+bw.y.toFixed(2)+' m)');
   av.group.position.y=gy;
-  check(v.floorBelow(15,1,0)<1&&v.floorBelow(15,2.5,0)>=2.3,'under a raised platform the shadow uses the floor the pilot is above, not the roof');
+  check(v.floorBelow(31.5,1,15)<1&&v.floorBelow(31.5,7.5,15)>=7.3,'under a desk the shadow uses the floor you are above, not the desk top; on the desk it uses the desk');
   // dynamic resolution
   v.game.mode='live';const base=v.GFX.medium.pr();const pr=()=>v.renderer.getPixelRatio();
   v.cfg.dynres=true;v.applyGfx();let t=1e6;

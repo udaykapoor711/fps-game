@@ -50,23 +50,25 @@ const $=(p,id)=>p.d.getElementById(id);
   const NN=v.NAV_N,NO=v.NAV_O,HF=v.HALF;check(ok>NN*NN*.55&&ok<NN*NN,'walkable cells found ('+ok+' of '+NN*NN+')');
   check(navCov.length>60,'cover spots found next to obstacles ('+navCov.length+')');
   const k=(x,z)=>(x+NO)*NN+(z+NO);
-  check(navOk[k(0,0)]&&Math.abs(navH[k(0,0)]-3)<.01,'top of the central deck is walkable at 3 m');
+  check(navOk[k(31,15)]&&navH[k(31,15)]>7.3,'a desk top is walkable, 7.4 m up ('+navH[k(31,15)].toFixed(1)+' m)');
+  check(navOk[k(0,0)]&&navH[k(0,0)]===0,'the walkway floor is walkable');
   check(!navOk[k(HF-1,0)]&&!navOk[k(0,-(HF-1))],'outer walls are not walkable');
   const blk=p=>v.scene&&D.w.__vl.los?false:false;
-  const pathOk=(pa)=>{for(let i=1;i<pa.length;i++){const a=pa[i-1],b=pa[i];if(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))>1||b.y-a.y>1.15)return false}return true};
+  const pathOk=(pa)=>{for(let i=1;i<pa.length;i++){const a=pa[i-1],b=pa[i];if(Math.max(Math.abs(a.x-b.x),Math.abs(a.z-b.z))>1||b.y-a.y>v.CLIMB)return false}return true}; // no step higher than a double jump reaches
   const p1=v.navPath(V(-30,0,-30),V(30,0,30));
   check(p1&&p1.length>30&&pathOk(p1),'path across the deck from corner to corner ('+(p1?p1.length:0)+' cells)');
   let len=0;if(p1)for(let i=1;i<p1.length;i++)len+=Math.hypot(p1[i].x-p1[i-1].x,p1[i].z-p1[i-1].z);
   check(p1&&len<1.5*Math.hypot(60,60),'the path is reasonably direct ('+len.toFixed(0)+' m against '+Math.hypot(60,60).toFixed(0)+' m straight)');
-  const p2=v.navPath(V(0,0,20),V(0,3,0));const top=p2&&p2[p2.length-1];
-  check(p2&&top.y>2.9&&pathOk(p2),'path up onto the central deck ('+(p2?p2.length:0)+' cells, ends at '+(top?top.y.toFixed(1):'?')+' m)');
+  const p2=v.navPath(V(0,0,0),V(31,7.4,15));const top=p2&&p2[p2.length-1];
+  check(p2&&top.y>7.3&&pathOk(p2)&&p2.some(p=>Math.abs(p.y-v.OF.SEAT)<.05),'path from the walkway up onto a desk, by way of a chair seat ('+(p2?p2.length:0)+' cells, ends at '+(top?top.y.toFixed(1):'?')+' m)');
+  check(!p2||p2.every((p,i)=>!i||p.y-p2[i-1].y<v.OF.DESK-.5),'no step in it goes straight from the floor to a desk top');
   // practice
   $(D,'soloBtn').click();await sleep(150);v.P.inv=1e12;
   check(v.bots.every(b=>!b.dead&&b.ammo===24),'drones start alive with a full magazine ('+v.bots.map(b=>b.dead+':'+b.state+':'+b.ammo).join(' ')+')');
   const park=(b,x,z)=>{b.pos.set(x,v.standY(x,z),z);b.vel.set(0,0,0);b.path=null;b.state='patrol';b.know=null;b.knowAt=-99;b.dead=false;b.av.group.visible=true;b.stance=0;b.wantCover=false;b.reloadAt=0;b.ammo=24;b.nextShot=0;b.pathAt=-9;b.stuck=0};
   const hold=b=>{b.dead=true;b.respawnAt=1e12;b.av.group.visible=false};
   // find an open lane for line-of-sight tests
-  let lane=null;for(let z=-36;z<=36&&!lane;z+=1.5)for(let x=-24;x<=24&&!lane;x+=2){let c=true;for(const y of[.4,1,1.6])if(!v.los(V(x,y,z),V(x+16,y,z)))c=false;if(c)lane=[x,z]}
+  let lane=null;for(let z=-36;z<=36&&!lane;z+=1.5)for(let x=-24;x<=24&&!lane;x+=2){let c=v.standY(x,z)===0&&v.standY(x+15,z)===0;for(const y of[.4,1,1.6])if(!v.los(V(x,y,z),V(x+16,y,z)))c=false;if(c)lane=[x,z]}
   check(!!lane,'found an open lane for the tests');
   const [b0,b1,b2]=v.bots;hold(b1);hold(b2);
   const placeP=(x,z,yaw)=>{v.P.pos.set(x,0,z);v.P.vel.set(0,0,0);v.P.yaw=yaw;v.P.stance=0};
@@ -100,8 +102,8 @@ const $=(p,id)=>p.d.getElementById(id);
   // cover: hurt it and make it take cover
   // find a spot where the drone stands in the open, in your sight, with cover a few metres away
   let sc=null;for(const kk of navCov){if(sc)break;const x=Math.floor(kk/NN)-NO,z=kk%NN-NO,y=navH[kk];if(y>.1)continue;
-    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){const T=V(x+dx*12,1.62,z+dz*12),B=V(x-dx*4,0,z-dz*4);if(Math.abs(T.x)>HF-4||Math.abs(T.z)>HF-4||Math.abs(B.x)>HF-4||Math.abs(B.z)>HF-4)continue;
-      if(!v.los(T,V(x,1,z))&&v.los(T,V(B.x,1.6,B.z))&&v.standY(B.x,B.z)===0&&v.standY(T.x,T.z)===0){sc={T,B};break}}}
+    for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]])for(const sd of[1,-1]){const T=V(x+dx*12,1.62,z+dz*12),B=V(x-dz*4*sd,0,z+dx*4*sd); // the drone stands in the open a few metres to the side of the coverif(Math.abs(T.x)>HF-4||Math.abs(T.z)>HF-4||Math.abs(B.x)>HF-4||Math.abs(B.z)>HF-4)continue;
+      if(!v.los(T,V(x,1,z))&&v.los(T,V(B.x,1.6,B.z))&&v.standY(B.x,B.z)===0&&v.standY(T.x,T.z)===0&&!v.blocked(V(T.x,.5,T.z),.42,1.2)&&!v.blocked(V(B.x,.5,B.z),.42,1.2)){sc={T,B};break}}}
   check(!!sc,'found a test spot with nearby cover');
   const T0=sc.T;placeP(T0.x,T0.z,0);park(b0,sc.B.x,sc.B.z);
   const c=v.findCover(b0,T0);
@@ -116,7 +118,7 @@ const $=(p,id)=>p.d.getElementById(id);
   park(b0,0,30);b0.know=V(0,0,0);b0.knowAt=1e9;let side=0;for(let i=0;i<10;i++){const f=v.flankPoint(b0);if(f)side=Math.max(side,Math.abs(f.x))}
   check(side>5,'flanking routes go around to the side ('+side.toFixed(0)+' m off the direct line)');
   // free roam: no drone gets stuck in geometry
-  for(const b of v.bots){b.dead=true;b.respawnAt=0}v.P.pos.set(0,3,0);v.P.stance=2;v.P.dead=false;
+  for(const b of v.bots){b.dead=true;b.respawnAt=0}v.P.pos.set(-58,0,-61);v.P.stance=2; // you lie hidden in a glass cabin, so they roam instead of fightingv.P.dead=false;
   const start=v.bots.map(b=>({p:b.pos.clone(),d:0})),prev=v.bots.map(b=>b.pos.clone());
   await sleep(300);for(let i=0;i<v.bots.length;i++)prev[i].copy(v.bots[i].pos);
   for(let t=0;t<150;t++){await sleep(100);v.bots.forEach((b,i)=>{start[i].d+=Math.hypot(b.pos.x-prev[i].x,b.pos.z-prev[i].z);prev[i].copy(b.pos)})}
