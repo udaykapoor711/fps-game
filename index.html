@@ -91,6 +91,10 @@ td .pg{color:var(--dim);font-size:12px;margin-left:6px}
 #ammo{position:absolute;right:16px;bottom:84px;text-align:right}
 #ammoNum{font-size:40px;font-weight:700;line-height:1}
 #wname{font-size:14px;color:var(--dim)}
+/* health and ammo sit on a dark backing with a text shadow, so they read on a white wall as well as a dark carpet */
+#hpbox,#ammo{box-sizing:border-box;background:rgba(10,12,15,.66);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:7px 11px 8px;text-shadow:0 1px 2px rgba(0,0,0,.85)}
+#hpbox #stance,#ammo #wname{color:#cdd2d8}
+body.touch #hpbox,body.touch #ammo{padding:5px 8px 6px}
 #slots{position:absolute;right:16px;bottom:16px;display:flex;gap:6px}
 #slots div{background:var(--panel);border:1px solid rgba(143,163,196,.3);border-radius:6px;padding:4px 8px;font-size:12px;min-width:58px;text-align:center;color:var(--dim)}
 #slots div.on{border-color:rgba(255,255,255,.75);color:var(--ink);background:rgba(30,33,38,.9)}
@@ -326,7 +330,7 @@ function noWebGL(){const box=document.createElement('div');box.id='noGL';box.set
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:!TOUCH,powerPreference:'high-performance'})}catch(e){noWebGL();throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
 renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 if(renderer.shadowMap){renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap}
 $('game').appendChild(renderer.domElement);
 const canvas=renderer.domElement;
@@ -339,9 +343,9 @@ function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWi
 addEventListener('resize',resize);resize();
 const HALF=64; // the deck runs from -HALF to +HALF metres on x and z (inner wall faces at HALF-1)
 const SUN_DIR=new THREE.Vector3(.62,.5,.36).normalize();
-scene.add(new THREE.AmbientLight(0xfff4e6,.3));
-scene.add(new THREE.HemisphereLight(0xfff3e2,0x6a6258,.5)); // light strips and lamps above, warm floor bounce below
-const sun=new THREE.DirectionalLight(0xfff1dc,1.2); // daylight through the tall windows
+scene.add(new THREE.AmbientLight(0xfff4e6,.16));
+scene.add(new THREE.HemisphereLight(0xfff3e2,0x4a4540,.42)); // light strips and lamps above, warm floor bounce below
+const sun=new THREE.DirectionalLight(0xfff1dc,.8); // daylight through the tall windows
 sun.position.copy(SUN_DIR).multiplyScalar(90);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-(HALF+8),right:HALF+8,top:HALF+8,bottom:-(HALF+8),near:10,far:260});sun.shadow.camera.updateProjectionMatrix&&sun.shadow.camera.updateProjectionMatrix();
@@ -413,8 +417,8 @@ const mc={};
 // ---------- the full-size office: light oak desks, oak cabinets, frosted glass, black mesh chairs, a pale polished floor and dark striped carpet ----------
 const grain=(g,s,base,dark,n=70)=>{g.fillStyle=base;g.fillRect(0,0,s,s);for(let i=0;i<n;i++){const y=rr(0,s),a=rr(.03,.1);g.strokeStyle=`rgba(${dark},${a})`;g.lineWidth=rr(1,3);g.beginPath();g.moveTo(0,y);for(let x=0;x<=s;x+=s/8)g.lineTo(x,y+Math.sin(x*.02+i)*rr(1,4));g.stroke()}
   for(let i=0;i<4000;i++){g.fillStyle=`rgba(${RND()<.5?dark:'255,255,255'},${RND()*.05})`;g.fillRect(rr(0,s),rr(0,s),rr(1,6),1)}};
-const deskTex=srgb(canvasTex((g,s)=>{grain(g,s,'#d2b48c','120,86,50',90)},512));
-const cabTex=srgb(canvasTex((g,s)=>{grain(g,s,'#d6b98f','120,86,50',80); // two doors per side, a shadow gap between them, steel handles
+const deskTex=srgb(canvasTex((g,s)=>{grain(g,s,'#cfac7c','110,74,40',90)},512));
+const cabTex=srgb(canvasTex((g,s)=>{grain(g,s,'#c9a067','98,62,30',90); // two doors per side, a shadow gap between them, steel handles
   g.fillStyle='rgba(60,42,25,.55)';g.fillRect(s/2-3,0,6,s);g.fillRect(0,s-14,s,14);g.fillRect(0,0,s,5);
   for(const x of[s/2-22,s/2+14]){g.fillStyle='#8d9196';g.fillRect(x,s*.32,8,s*.16);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x+1,s*.32,2,s*.16)}},512));
 const glassTex=srgb(canvasTex((g,s)=>{ // frosted glass with a band of thin dark lines at eye height and slim frames
@@ -425,7 +429,7 @@ const glassTex=srgb(canvasTex((g,s)=>{ // frosted glass with a band of thin dark
   g.fillStyle='#4a4f55';g.fillRect(0,0,6,s);g.fillRect(s-6,0,6,s);g.fillRect(0,s-8,s,8)},512));
 const fabTex=srgb(canvasTex((g,s)=>{g.fillStyle='#808080';g.fillRect(0,0,s,s);for(let y=0;y<s;y+=3)for(let x=(y/3)%2*3;x<s;x+=6){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,y,3,2)}
   for(let i=0;i<3000;i++){g.fillStyle=`rgba(255,255,255,${RND()*.08})`;g.fillRect(rr(0,s),rr(0,s),1,1)}},256));
-const polTex=srgb(canvasTex((g,s)=>{g.fillStyle='#d9d5cd';g.fillRect(0,0,s,s);for(let i=0;i<14000;i++){g.fillStyle=`rgba(${RND()<.5?'95,90,82':'255,255,255'},${RND()*.06})`;g.fillRect(rr(0,s),rr(0,s),rr(1,3),rr(1,3))}
+const polTex=srgb(canvasTex((g,s)=>{g.fillStyle='#b9b3a9';g.fillRect(0,0,s,s);for(let i=0;i<14000;i++){g.fillStyle=`rgba(${RND()<.5?'95,90,82':'255,255,255'},${RND()*.06})`;g.fillRect(rr(0,s),rr(0,s),rr(1,3),rr(1,3))}
   g.strokeStyle='rgba(120,114,104,.3)';g.lineWidth=2;for(let k=0;k<=s;k+=s/2){g.beginPath();g.moveTo(k,0);g.lineTo(k,s);g.stroke();g.beginPath();g.moveTo(0,k);g.lineTo(s,k);g.stroke()}},512));
 const carpetTex=srgb(canvasTex((g,s)=>{g.fillStyle='#3b3e43';g.fillRect(0,0,s,s);for(let i=0;i<260;i++){const y=rr(0,s),x=rr(-s*.2,s),l=rr(s*.1,s*.6);g.fillStyle=RND()<.5?'rgba(110,114,122,.45)':'rgba(20,21,24,.5)';g.fillRect(x,y,l,rr(1,3))}
   for(let i=0;i<9000;i++){g.fillStyle=`rgba(${RND()<.5?'0,0,0':'160,164,170'},${RND()*.15})`;g.fillRect(rr(0,s),rr(0,s),1.5,1.5)}},512));
@@ -433,7 +437,7 @@ const keysTex=srgb(canvasTex((g,s)=>{g.fillStyle='#1d1f22';g.fillRect(0,0,s,s/3)
 const monTex=srgb(canvasTex((g,s)=>{const pics=[['#1f6fb2','#e9eef3'],['#f3f4f6','#2b7a4b'],['#1e2228','#5fa8e8'],['#fafafa','#c0392b']];pics.forEach(([bg,fg],k)=>{const ox=(k%2)*s/2,oy=(k>>1)*s/2,w=s/2;
   g.fillStyle=bg;g.fillRect(ox,oy,w,w);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(ox,oy+w-14,w,14);for(let i=0;i<6;i++){g.fillStyle=i%2?fg:'rgba(255,255,255,.55)';g.fillRect(ox+14,oy+16+i*16,rr(w*.3,w*.75),8)}
   g.fillStyle=fg;g.fillRect(ox+w*.55,oy+w*.45,w*.32,w*.3)})},512));
-const ceilTex=srgb(canvasTex((g,s)=>{g.fillStyle='#2e3034';g.fillRect(0,0,s,s);for(let i=0;i<8000;i++){g.fillStyle=`rgba(${RND()<.5?'0,0,0':'120,124,130'},${RND()*.12})`;g.fillRect(rr(0,s),rr(0,s),2,2)}g.strokeStyle='rgba(15,16,18,.6)';g.lineWidth=4;g.strokeRect(2,2,s-4,s-4)},256));
+const ceilTex=srgb(canvasTex((g,s)=>{g.fillStyle='#1f2022';g.fillRect(0,0,s,s);for(let i=0;i<8000;i++){g.fillStyle=`rgba(${RND()<.5?'0,0,0':'120,124,130'},${RND()*.12})`;g.fillRect(rr(0,s),rr(0,s),2,2)}g.strokeStyle='rgba(15,16,18,.6)';g.lineWidth=4;g.strokeRect(2,2,s-4,s-4)},256));
 // [picture, relief, relief depth, roughness, metalness, metres of game space one picture covers]
 const KIND={hull:[panelTex,panelBump,.015,.86,0],deck:[woodTex,woodBump,.012,.55,0],crate:[crateTex,crateBump,.02,.92,.02],rack:[rackTex,rackBump,.03,.45,.55],
   desk:[deskTex,null,0,.5,0,14],cab:[cabTex,null,0,.55,0,12],glass:[glassTex,null,0,.18,.1,12],fab:[fabTex,null,0,.95,0,1.2],metal:[null,null,0,.35,.75],plas:[null,null,0,.45,0],paint:[panelTex,panelBump,.015,.86,0,6]};
@@ -442,7 +446,7 @@ const boxMat=(c,k='hull')=>mc[k+c]||(mc[k+c]=(()=>{const K=KIND[k]||KIND.hull;re
    Metal and paint pick up soft reflections and highlights from it. Built once; skipped quietly where the GPU path is missing. */
 let envMap=null;
 try{if(THREE.PMREMGenerator&&renderer.getContext&&renderer.getContext()){const es=new THREE.Scene(),geo=new THREE.SphereGeometry(50,32,16),col=[],p=geo.attributes.position;
-  const top=new THREE.Color(.07,.072,.078),hor=new THREE.Color(.34,.35,.36),bot=new THREE.Color(.44,.42,.39),c=new THREE.Color();
+  const top=new THREE.Color(.07,.072,.078),hor=new THREE.Color(.26,.27,.28),bot=new THREE.Color(.3,.285,.265),c=new THREE.Color();
   for(let i=0;i<p.count;i++){const y=p.getY(i)/50;if(y>0)c.copy(hor).lerp(top,Math.pow(y,.6));else c.copy(hor).lerp(bot,Math.pow(-y,.5));col.push(c.r,c.g,c.b)}
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));es.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
   for(let x=-30;x<=30;x+=12)for(let z=-30;z<=30;z+=12){const l=new THREE.Mesh(new THREE.PlaneGeometry(9,.5),new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,2.15,2.05),side:THREE.DoubleSide}));l.position.set(x,30,z);l.rotation.set(Math.PI/2,0,(x+z)*.07);es.add(l)} // ceiling light panels
@@ -498,8 +502,8 @@ const dAdd=(geo,mat,x,y,z,ry=0,cast=true)=>{const m=new THREE.Mesh(geo,mat);m.po
 // a solid that is drawn by its own look (a round mug, a bin): the box only blocks movement and shots, unseen
 const hid=(x,z,w,d,h,y=0)=>{const b=box(x,z,w,d,h,y,0x808080,'plas');b.visible=false;b.userData.st=0;b.userData.hid=1;return b};
 // outer walls: two long walls of windows onto the city, two end walls
-box(0,-HALF-.5,HALF*2+4,3,OF.CEIL,0,0xd9d5ce,'paint');box(0,HALF+.5,HALF*2+4,3,OF.CEIL,0,0xd9d5ce,'paint');
-box(-HALF-.5,0,3,HALF*2+4,OF.CEIL,0,0xd9d5ce,'paint');box(HALF+.5,0,3,HALF*2+4,OF.CEIL,0,0xd9d5ce,'paint');
+box(0,-HALF-.5,HALF*2+4,3,OF.CEIL,0,0xaaa59c,'paint');box(0,HALF+.5,HALF*2+4,3,OF.CEIL,0,0xaaa59c,'paint');
+box(-HALF-.5,0,3,HALF*2+4,OF.CEIL,0,0xaaa59c,'paint');box(HALF+.5,0,3,HALF*2+4,OF.CEIL,0,0xaaa59c,'paint');
 // the city outside, seen through the glass
 const cityTex=srgb(canvasTex((g,s)=>{const W=s*2,H=s;
   const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#86afd8');sky.addColorStop(.55,'#c2d6e8');sky.addColorStop(1,'#e6ecf0');g.fillStyle=sky;g.fillRect(0,0,W,H);
@@ -517,7 +521,7 @@ const cityTex=srgb(canvasTex((g,s)=>{const W=s*2,H=s;
 {const t=carpetTex.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(52/10,104/10);const cm=new THREE.MeshStandardMaterial({map:t,roughness:.96});
   for(const sx of[-1,1]){const c=new THREE.Mesh(new THREE.PlaneGeometry(52,104),cm);c.rotation.x=-Math.PI/2;c.position.set(sx*37,.02,0);c.receiveShadow=true;details.add(c)}}
 // rows of desks: two desks deep (back to back, a grey screen between), four long, an oak cabinet with plants where each row meets the walkway
-const ROWS=[-37,-12,12,37],DESK_X=k=>13.5+6+k*12,PLANTS=[],CHAIRS=[];
+const ROWS=[-37,-12,12,37],DESK_X=k=>13.5+6+k*12,PLANTS=[],CHAIRS=[],PAPERS=[],PENS=[];
 const blackM=M(0x141517,.5,.2),steelM=M(0xb9bcc0,.3,.8),screenM=new THREE.MeshStandardMaterial({map:monTex,emissive:0xffffff,emissiveMap:monTex,emissiveIntensity:.85,roughness:.3}),
   keysM=new THREE.MeshStandardMaterial({map:keysTex,roughness:.6}),mugM=M(0xf2f0ec,.35,0),bottleM=M(0x23272b,.3,.2),noteM=[M(0xf5d76e,.8,0),M(0xf2a7c3,.8,0),M(0x9fd9f0,.8,0)],
   binM=new THREE.MeshStandardMaterial({color:0xb5b9bd,roughness:.3,metalness:.8,side:THREE.DoubleSide}),meshM=new THREE.MeshStandardMaterial({color:0x2a2b2e,map:fabTex,roughness:.9});
@@ -527,8 +531,8 @@ for(const sx of[-1,1])for(const zc of ROWS){
   for(const t of[-1,1])box(cx,zc+t*3,48,6,.35,OF.DESK-.35,0xffffff,'desk');                       // the desk tops, 7.4 m up
   box(cx,zc,48,.4,2.6,OF.DESK,0x7a7f86,'fab');                                                   // grey screen between facing desks
   for(let k=0;k<=4;k++)box(sx*(13.5+k*12)-sx*(k===4?.25:k===0?-.25:0),zc,.5,12,OF.DESK-.35,0,0xd7d4ce,'metal'); // legs: tall side panels, tunnels between them
-  box(sx*11.25,zc,4.5,12,OF.CAB,0,0xffffff,'cab');box(sx*11.25,zc,4.5,12,1.2,OF.CAB,0x4a4d52,'plas'); // oak cabinet and its dark planter tray
-  for(const pz of[-3,3]){PLANTS.push([sx*11.25,OF.CAB+.6,zc+pz,1.25]);hid(sx*11.25,zc+pz,2.6,2.6,3,OF.CAB+1.2)}
+  box(sx*11.25,zc,4.5,9,OF.CAB,0,0xffffff,'cab');box(sx*11.25,zc,4.5,9,1.2,OF.CAB,0x2b2d30,'plas'); // oak cabinet and its dark planter tray
+  for(const pz of[-2.4,2.4]){PLANTS.push([sx*11.25,OF.CAB+.6,zc+pz,1.25]);hid(sx*11.25,zc+pz,2.6,2.6,3,OF.CAB+1.2)}
   for(const t of[-1,1])for(let k=0;k<4;k++){const dx=sx*DESK_X(k),n=nk++,face=t>0?0:Math.PI;
     // a screen on a stand, facing the chair
     box(dx,zc+t*.9,.8,.8,2.2,OF.DESK,0x1b1c1e,'metal');box(dx,zc+t*.9,3.4,1.8,.25,OF.DESK,0x1b1c1e,'metal');
@@ -540,6 +544,11 @@ for(const sx of[-1,1])for(const zc of ROWS){
     dAdd(new THREE.BoxGeometry(.6,.35,1),blackM,dx+3.2,OF.DESK+.17,zc+t*3.9);
     if(n%2===0){hid(dx-sx*3.6,zc+t*2.6,1,1,1.1,OF.DESK);dAdd(new THREE.CylinderGeometry(.48,.42,1.1,14),mugM,dx-sx*3.6,OF.DESK+.55,zc+t*2.6)}
     else{hid(dx-sx*3.8,zc+t*2.2,.8,.8,2.4,OF.DESK);dAdd(new THREE.CylinderGeometry(.36,.36,2.4,12),bottleM,dx-sx*3.8,OF.DESK+1.2,zc+t*2.2)}
+    // the rest of a working desk: a stack of papers, a pen cup, and a desk phone or a small plant
+    PAPERS.push([dx+sx*4.6,zc+t*2.4,(n*.37)%.5-.25]);
+    hid(dx-sx*5.2,zc+t*4.6,.9,.9,1.4,OF.DESK);PENS.push([dx-sx*5.2,zc+t*4.6]);
+    if(n%3===1){PLANTS.push([dx+sx*4.8,OF.DESK,zc+t*4.4,.42]);hid(dx+sx*4.8,zc+t*4.4,1,1,1.8,OF.DESK)}
+    else if(n%3===2)box(dx+sx*4.8,zc+t*4.5,1.5,1.2,.55,OF.DESK,0x1f2124,'plas');
     if(n%4===1){hid(dx+sx*3.5,zc+t*1.6,2.8,2.8,4.2,0);dAdd(new THREE.CylinderGeometry(1.4,1.2,4.2,16,1,true),binM,dx+sx*3.5,2.1,zc+t*1.6)} // a mesh bin under the desk
     // the chair, pulled up to the desk: seat 4.8 m up, back, gas column and a star base you can step over
     const cx2=dx+((n*37)%7-3)*.35,cz2=zc+t*8.8;CHAIRS.push([cx2,cz2,t]);
@@ -548,7 +557,7 @@ for(const sx of[-1,1])for(const zc of ROWS){
   }
 }
 // olive green pillars along the walkway, a white wall fan on each
-for(const sx of[-1,1])for(const sz of[-1,1]){box(sx*12,sz*24.5,6,6,OF.CEIL,0,0x98a374,'paint').userData.kd='pillar';
+for(const sx of[-1,1])for(const sz of[-1,1]){box(sx*12,sz*24.5,5,5,OF.CEIL,0,0x7f8c55,'paint').userData.kd='pillar';
   const fx=sx*9-sx*.6,fz=sz*24.5;dAdd(new THREE.CylinderGeometry(1.9,1.9,.5,24),M(0xf2f2f0,.4,0),fx-sx*.9,22,fz,0).rotation.z=Math.PI/2;
   dAdd(new THREE.BoxGeometry(1.4,1.2,1.2),M(0xe9e9e7,.5,0),fx-sx*.2,22,fz);dAdd(new THREE.TorusGeometry(1.9,.12,6,24),M(0xd5d5d2,.4,.2),fx-sx*1.15,22,fz,Math.PI/2)}
 // frosted glass cabins at one end of each side: a front wall with two doors and a wall between the two rooms
@@ -564,13 +573,13 @@ for(const s of[-1,1]){const zx=-s;
   box(s*46,zx*59,4,4,6,0,0xf1f1ef,'plas');hid(s*46,zx*59,3.4,3.4,5,6);dAdd(new THREE.CylinderGeometry(1.6,1.6,5,16),new THREE.MeshStandardMaterial({color:0x9cc8ea,roughness:.1,metalness:0,transparent:true,opacity:.8}),s*46,8.5,zx*59,0,false); // water cooler
   box(s*56,zx*50,6,5,4,0,0xc7a77a,'plas');box(s*56,zx*50,6,5,4,4,0xbf9f72,'plas');box(s*20,zx*48,5,4,3.5,0,0xc7a77a,'plas'); // paper boxes
   PLANTS.push([s*58,0,zx*58,2.2]);hid(s*58,zx*58,4,4,5)}
-// a little cover out on the walkway: boxes of paper and a tall recycling bin, so the long walkway is not one open lane
-for(const s of[-1,1]){box(s*6,s*40,5,4,3.5,0,0xc7a77a,'plas');box(s*6.2,s*40,4.4,3.4,3.2,3.5,0xbf9f72,'plas');box(-s*5.5,s*8,5,4,3.5,0,0xbf9f72,'plas');
-  hid(0,s*50,4,4,7);dAdd(new THREE.CylinderGeometry(2,1.8,7,20),M(0x2f6db3,.45,0),0,3.5,s*50);dAdd(new THREE.CylinderGeometry(2.05,2.05,.5,20),M(0x24528a,.4,0),0,7.1,s*50)}
+// the walkway is kept mostly open: one low box of paper and one big floor plant per half, so no lane runs the whole length, and the recycling bins stand by the glass cabins
+for(const s of[-1,1]){box(-s*6,s*8,5,4,3.5,0,0xbf9f72,'plas');PLANTS.push([0,0,s*47,2]);hid(0,s*47,4,4,5);
+  hid(s*10.5,s*56,4,4,7);dAdd(new THREE.CylinderGeometry(2,1.8,7,20),M(0x2f6db3,.45,0),s*10.5,3.5,s*56);dAdd(new THREE.CylinderGeometry(2.05,2.05,.5,20),M(0x24528a,.4,0),s*10.5,7.1,s*56)}
 // a dark open ceiling: beams, big air ducts, red and grey pipes, zigzag light strips and dark dome lamps
 {const L=HALF*2+4,ct=ceilTex.clone();ct.needsUpdate=true;ct.wrapS=ct.wrapT=THREE.RepeatWrapping;ct.repeat.set(L/16,L/16);
   const ceil=new THREE.Mesh(new THREE.PlaneGeometry(L,L),new THREE.MeshStandardMaterial({map:ct,roughness:.9}));ceil.rotation.x=Math.PI/2;ceil.position.y=OF.CEIL;ceil.name='ceiling';scene.add(ceil);
-  const duct=M(0x3a3c40,.6,.35),beam=M(0x26282b,.8,.1),red=M(0x9b2c24,.5,.3),grey=M(0x7d8186,.4,.6);
+  const duct=M(0x2b2d30,.6,.35),beam=M(0x1c1d1f,.8,.1),red=M(0x9b2c24,.5,.3),grey=M(0x7d8186,.4,.6);
   for(let z=-HALF;z<=HALF;z+=16)dAdd(new THREE.BoxGeometry(L,2,1.6),beam,0,OF.CEIL-1,z,0,false);
   for(const x of[-34,-6,30])dAdd(new THREE.BoxGeometry(6,4,L),duct,x,OF.CEIL-4.5,0,0,false);
   for(const z of[-50,-18,22,46])dAdd(new THREE.BoxGeometry(L*.7,2.6,3.4),duct,x0f(z),OF.CEIL-3.6,z,0,false);
@@ -603,6 +612,13 @@ for(const s of[-1,1]){box(s*6,s*40,5,4,3.5,0,0xc7a77a,'plas');box(s*6.2,s*40,4.4
   const pm=new THREE.InstancedMesh(pot,potM,PLANTS.length),lm=new THREE.InstancedMesh(leaves,leafM,PLANTS.length),o=new THREE.Object3D();
   PLANTS.forEach(([x,y,z,s],i)=>{o.position.set(x,y,z);o.rotation.set(0,i*1.7,0);o.scale.setScalar(s);o.updateMatrix();pm.setMatrixAt(i,o.matrix);lm.setMatrixAt(i,o.matrix)});
   pm.castShadow=lm.castShadow=true;pm.receiveShadow=lm.receiveShadow=true;details.add(pm,lm)}
+// desk clutter, drawn many at a time: paper stacks and pen cups with pens in them
+{const o=new THREE.Object3D(),pa=new THREE.InstancedMesh(new THREE.BoxGeometry(1.5,.18,2),M(0xf4f2ed,.85,0),PAPERS.length),pc=new THREE.InstancedMesh(new THREE.CylinderGeometry(.38,.34,1.1,10),M(0x2a2c30,.5,.3),PENS.length),
+   pn=new THREE.InstancedMesh(new THREE.CylinderGeometry(.05,.05,1.1,4),M(0x2f62c9,.5,0),PENS.length*2);
+  PAPERS.forEach(([x,z,r],i)=>{o.position.set(x,OF.DESK+.09,z);o.rotation.set(0,r,0);o.updateMatrix();pa.setMatrixAt(i,o.matrix)});
+  PENS.forEach(([x,z],i)=>{o.rotation.set(0,0,0);o.position.set(x,OF.DESK+.55,z);o.updateMatrix();pc.setMatrixAt(i,o.matrix);
+    for(const k of[0,1]){o.position.set(x+(k?.1:-.1),OF.DESK+1.2,z+(k?-.08:.08));o.rotation.set(k?.2:-.15,0,k?-.15:.18);o.updateMatrix();pn.setMatrixAt(i*2+k,o.matrix)}});
+  pa.receiveShadow=true;details.add(pa,pc,pn)}
 // chair wheels and the black mesh on every chair back
 {const wh=new THREE.InstancedMesh(new THREE.CylinderGeometry(.45,.45,.5,10),blackM,CHAIRS.length*4),mb=new THREE.InstancedMesh(new THREE.PlaneGeometry(4,4.6),meshM,CHAIRS.length),o=new THREE.Object3D();let w=0;
   CHAIRS.forEach(([x,z,t],i)=>{for(const[a,b]of[[2.7,0],[-2.7,0],[0,2.7],[0,-2.7]]){o.position.set(x+a,.25,z+b);o.rotation.set(0,0,Math.PI/2);o.updateMatrix();wh.setMatrixAt(w++,o.matrix)}
@@ -926,7 +942,7 @@ function mdlBuild(tr,ppl,rf,sn){
     // where the right hand is when aiming, so the guns can be fitted to it once
     const fm=new THREE.AnimationMixer(root),fa=fm.clipAction(C.aim);fa.play();fm.update(0);root.updateMatrixWorld(true);
     const hand=root.getObjectByName('Mao_D'),hp=hand.getWorldPosition(new THREE.Vector3()),hInv=hand.matrixWorld.clone().invert();
-    const gunLocal=new THREE.Matrix4().multiplyMatrices(hInv,new THREE.Matrix4().compose(hp.clone().add(new THREE.Vector3(0,.02,.03)),new THREE.Quaternion(),new THREE.Vector3(1,1,1))); // in the person's own frame the gun points where they face
+    const gunLocal=new THREE.Matrix4().multiplyMatrices(hInv,new THREE.Matrix4().compose(hp.clone().add(new THREE.Vector3(0,.02,.03)),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI),new THREE.Vector3(1,1,1))); // the person faces +z in this frame and the gun's muzzle is along -z, so turn the gun round to point where they face
     fa.stop();fm.stopAllAction();for(const n of BONES){const b=root.getObjectByName(n),pb=proto.getObjectByName(n);b.quaternion.copy(pb.quaternion);b.position.copy(pb.position)}root.updateMatrixWorld(true);
     // a team armband and an ID badge on a lanyard, in the player's colour
     const band=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,metalness:.05});band.userData.band=1;const badge=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,metalness:.05});badge.userData.bandG=1;
@@ -1472,7 +1488,8 @@ function applyGfx(){const g=GFX[cfg.gfx]||GFX.medium;drs.s=1;drs.slow=drs.fast=0
   if(renderer.shadowMap){renderer.shadowMap.autoUpdate=!!g.dyn;renderer.shadowMap.needsUpdate=true}
   if(figCast!==!!g.dyn){figCast=!!g.dyn;scene.traverse(o=>{if(o.userData.fig)o.traverse(c=>{if(c.isMesh&&!c.userData.blob)c.castShadow=figCast})})}
   const on=g.shadow>0;if(renderer.shadowMap&&renderer.shadowMap.enabled!==on){renderer.shadowMap.enabled=on;scene.traverse(o=>{const m=o.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>x.needsUpdate=true)})}
-  sun.castShadow=on;if(on&&sun.shadow.mapSize.x!==g.shadow){sun.shadow.mapSize.set(g.shadow,g.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  sun.castShadow=on;sun.intensity=on?.8:.45; // with no shadows the sun would light under every desk, so it is dimmer
+  if(on&&sun.shadow.mapSize.x!==g.shadow){sun.shadow.mapSize.set(g.shadow,g.shadow);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
   if(renderer.shadowMap)renderer.shadowMap.needsUpdate=true}
 /* key names and bindings */
 const KB0={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',crouch:'KeyC',prone:'KeyZ',reload:'KeyR',sprint:'ShiftLeft',swap:'KeyQ',aim:'KeyE'};

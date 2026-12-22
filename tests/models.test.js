@@ -101,6 +101,15 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   for(let i=0;i<60;i++)v.mdlAnim(f,0,0,1/30,0);check(f.gun.visible&&!f.snipe.visible,'with the auto rifle out, the model holds the rifle');
   for(let i=0;i<5;i++)v.mdlAnim(f,0,0,1/30,1);check(!f.gun.visible&&f.snipe.visible,'switch to the sniper and the model holds the sniper');
   for(let i=0;i<5;i++)v.mdlAnim(f,0,0,1/30,2);check(!f.gun.visible&&!f.snipe.visible,'with the blade or a grenade out, no gun is shown');
+  // every gun points where its owner faces: all people, both rifles, every move, turned any way
+  {const T=D.w.THREE,moves=[['idle',0,0],['walk',0,2],['jog',0,5],['run',0,9],['crouch',1,0],['crouch walk',1,2],['at rest',0,0,1]],yaws=[0,1.2,-2.5,Math.PI];let worst=1,bad=[],tried=0,behind=0;
+   for(let ch=0;ch<v.MDL.tpl.length;ch++)for(const [mv,st,spd,rel] of moves)for(const yaw of yaws)for(const wid of[0,1]){
+     const fg=v.mdlFigure(ch,0);fg.relaxed=!!rel;const holder=new T.Group();holder.rotation.y=yaw;holder.add(fg.group);for(let i=0;i<40;i++)v.mdlAnim(fg,st,spd,1/30,wid);holder.updateMatrixWorld(true);
+     const g=wid?fg.snipe:fg.gun,dir=new T.Vector3(0,0,-1).transformDirection(g.matrixWorld),face=new T.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),d=dir.dot(face);
+     const hand=g.parent.getWorldPosition(new T.Vector3()),tip=new T.Vector3(0,0,-.8).applyMatrix4(g.matrixWorld),chest=fg.obj.getObjectByName('Peito').getWorldPosition(new T.Vector3());
+     if(tip.clone().sub(chest).dot(face)<hand.clone().sub(chest).dot(face))behind++;
+     tried++;if(!rel)worst=Math.min(worst,d);if(d<(rel?-.2:.75))bad.push(ch+' '+mv+' '+yaw.toFixed(1)+' '+(wid?'sniper':'rifle')+' '+d.toFixed(2));v.MDL.figs.delete(fg)}
+   check(!bad.length&&behind===0&&tried===v.MDL.tpl.length*moves.length*yaws.length*2,'every gun points the way its owner faces, never backwards: '+tried+' checks over '+v.MDL.tpl.length+' people, both rifles, '+moves.map(m=>m[0]).join(', ')+' and four turns (worst aim '+worst.toFixed(2)+(bad.length?', wrong: '+bad.slice(0,4).join('; '):'')+')')}
   // death: the body falls, then disappears
   v.damageBot(b,999,0);check(b.av.group.visible&&b.av.m.dying,'an eliminated opponent plays a fall instead of vanishing');
   await sleep(3200);check(!b.av.group.visible,'the fallen body goes away a few seconds later');

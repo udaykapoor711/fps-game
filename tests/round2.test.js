@@ -74,7 +74,7 @@ const wheel=(p,deltaY,ctrlKey=false)=>p.w.dispatchEvent(new p.w.WheelEvent('whee
    check(down([25.5,0])&&down([49.5,0]),'from the edge of a desk you can shoot down at players in the aisle below')}
   check(!v.los(V(31.5,v.OF.DESK+1.6,15),V(31.5,1,12)),'under a desk you are hidden from someone standing on top of it');
   {let lines=0;for(let x=-8;x<=8;x+=4){let run=0,best=0;for(let z=-H+4;z<=H-4;z+=4){if(v.los(V(x,1.6,z),V(x,1.6,z+4)))run+=4;else run=0;best=Math.max(best,run)}if(best>=100)lines++}
-    check(lines===0,'boxes and a bin out on the walkway: no straight lane down it stays open for 100 m ('+lines+' lanes)')}
+    check(lines===0,'a box of paper and floor plants out on the walkway: no straight lane down it stays open for 100 m ('+lines+' lanes)')}
   check(v.solidMeshes.filter(m=>m.material&&m.material.map).length>150,'desks, cabinets, frosted glass and chairs are drawn with their own grain, doors and weave');
   // ---------- practice match, then aiming ----------
   $(D,'soloBtn').click();await sleep(1200);v.P.inv=1e12;v.bots.forEach(b=>{b.dead=true;b.respawnAt=1e12;b.av.group.visible=false});

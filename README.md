@@ -1,6 +1,6 @@
 # Voidline
 
-A first-person shooter that runs in the browser. Up to 12 players per room, peer-to-peer. You are tiny, about the height of a hand, fighting across a real-size open-plan office: rows of wooden desks with monitors, keyboards and mesh chairs, wooden cabinets with plants along a pale walkway, olive pillars with wall fans, glass meeting cabins, a dark ceiling with zigzag light strips, and windows onto the city. Chairs, desks, keyboards and cabinets are all places to stand and shoot from. Pick one of four office characters: Manager, Intern, IT tech or Director.
+A first-person shooter that runs in the browser. Up to 12 players per room, peer-to-peer. You are tiny, about the height of a hand, fighting across a real-size open-plan office: rows of wooden desks with monitors, keyboards, papers, pen cups and mesh chairs, wooden cabinets with plants along a pale walkway, olive pillars with wall fans, glass meeting cabins, a dark ceiling with zigzag light strips, and windows onto the city. Chairs, desks, keyboards and cabinets are all places to stand and shoot from. Pick one of four office characters: Manager, Intern, IT tech or Director.
 
 ## Play
 Open the site, pick a name, then:
