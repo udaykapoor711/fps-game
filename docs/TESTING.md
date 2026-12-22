@@ -9,7 +9,7 @@ Latest run on the `office4` branch (tiny players in a full-size office, guns tur
 | Suite | Checks | What it covers |
 |---|---|---|
 | feel | 18 | movement, acceleration, recoil, sights, reload, effect pooling |
-| hud | 40 | menus, settings, key rebinding, graphics presets, volume, mini map, damage direction |
+| hud | 41 | menus, settings, key rebinding, graphics presets, volume, mini map, damage direction, health and ammo on a dark backing that reads on a white wall or dark carpet (at least 4.5:1 contrast) |
 | multiplayer | 41 | rooms by code, joining, hits, kills, assists, grenades, revive, match flow, a double jump beside a chair landing on its seat, a second one from the seat landing on the desk, and a single jump not reaching either |
 | net | 35 | ping, host hit checks against forged claims, walls, lag compensation, teleport and speed flags, smooth remote movement, reconnect, team deathmatch, host leaving |
 | bots | 33 | navigation grid on two and a half levels (floor, chair seats, desk tops), desk tops walkable, paths from the walkway up onto a desk through a seat and never in one step from the floor, cover that stays hidden even half a metre off the spot, difficulty, reaction time, reloads, hearing, flanking, never stuck |
@@ -21,7 +21,7 @@ Latest run on the `office4` branch (tiny players in a full-size office, guns tur
 | aim | 19 | the auto rifle's name, nothing solid covering the middle of the sight, the red dot exactly on the bullet line, aimed shots landing under the dot (also on a wall), hip shots landing inside the crosshair gap, spread growing while spraying with the crosshair opening to match and settling after, shots following recoil, the sniper keeping its scope |
 | models | 45 | the people, the moves and both rifles load (four files, no furniture file any more; the people's pictures load after), every person getting all ten moves on their own skeleton, your character on the menu, the same 11 hit zones with the model's head on the head zone standing, crouching and lying down, idle, run and crouch walk blending, the right gun for the weapon held, every gun pointing the way its owner faces (5 people, both rifles, idle, walk, jog, run, crouch, crouch walk and at rest, turned four ways: 280 cases; before the `office4` fix every third-person gun pointed backwards), opponents falling when eliminated, the real rifle in first person with nothing covering the sight, first-person arms cut from your own character, skinning on, the settings switch, the office: 16 desk rows, 64 keyboards and 64 chair seats, every chair climbable from some side and every seat leading up to its desk, a double jump in open air doing nothing extra, the ceiling and the planter trays on the cabinets, and the game playing on with plain figures if the model files can't load |
 
-Total: 388 checks.
+Total: 389 checks.
 
 ### Real 3D renders
 

@@ -118,6 +118,13 @@ const setRange=(p,id,v)=>{const e=$(p,id);e.value=v;e.dispatchEvent(new p.w.Even
   // connection indicator in a room
   const H=await open('H');$(H,'createBtn').click();await sleep(1200);const ns=$(H,'netst');
   check(ns.querySelector('i')&&/Room [A-Z0-9]{5}/.test(ns.textContent),'room status shows a connection dot ('+ns.textContent+')');
+  // health and ammo stay readable on a white wall and on dark carpet: a dark backing under light text
+  {const W=D.w,cs=e=>W.getComputedStyle($(D,e)),parse=c=>{const m=/rgba?\(([^)]+)\)/.exec(c||'');if(m){const p=m[1].split(',').map(Number);return[p[0],p[1],p[2],p.length>3?p[3]:1]}const h=/#([0-9a-f]{6})/i.exec(c||'');return h?[parseInt(h[1].slice(0,2),16),parseInt(h[1].slice(2,4),16),parseInt(h[1].slice(4,6),16),1]:null};
+   const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])},ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+   const over=(bg,under)=>bg.slice(0,3).map((v,i)=>v*bg[3]+under[i]*(1-bg[3]));let worst=99,ok=true;
+   for(const [box,texts] of[['hpbox',['hpnum','stance']],['ammo',['ammoNum','wname']]]){const bg=parse(cs(box).backgroundColor);if(!bg||bg[3]<.5){ok=false;continue}
+     for(const t of texts){const tc=parse(cs(t).color)||[236,238,241,1];for(const under of[[255,255,255],[30,30,30]])worst=Math.min(worst,ratio(tc,over(bg,under)))}}
+   check(ok&&worst>=4.5,'health, stance, ammo and weapon name sit on a dark backing and read on a white wall or dark carpet (worst contrast '+worst.toFixed(1)+':1, 4.5 needed)')}
   check(D.errs.length===0&&H.errs.length===0,'no script errors');[...D.errs,...H.errs].slice(0,5).forEach(e=>console.log('  ',e.slice(0,400)));
   console.log(fails?'FAILURES: '+fails:'ALL PASSED');process.exit(0);
 })().catch(e=>{console.log('HARNESS ERR',e.stack);process.exit(1)});
