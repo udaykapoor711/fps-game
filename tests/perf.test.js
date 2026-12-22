@@ -42,7 +42,7 @@ const $=(p,id)=>p.d.getElementById(id);
   const draws=()=>{let n=0,cast=0;v.scene.updateMatrixWorld();v.scene.traverseVisible(o=>{if(o.isMesh||o.isPoints||o.isSprite||o.isLine){n++;if(o.castShadow)cast++}});return{n,cast}};
   // merged static geometry
   const [ms,md]=v.mergeInfo;
-  check(ms.made>=10&&ms.from>=100&&md.from>=20,'static station pieces are merged by look ('+ms.from+' into '+ms.made+' meshes, '+md.from+' details into '+md.made+')');
+  check(ms.made>=10&&ms.from>=100&&md.from>=10,'static office pieces are merged by look ('+ms.from+' into '+ms.made+' meshes, '+md.from+' details into '+md.made+')');
   check(v.solidMeshes.filter(m=>m.visible).length<=2,'solid boxes are hidden from drawing once merged ('+v.solidMeshes.filter(m=>m.visible).length+' still drawn)');
   const merged=v.scene.children.filter(c=>c.userData.merged);
   check(merged.every(m=>m.geometry.boundingSphere&&m.geometry.index&&m.geometry.attributes.normal.count===m.geometry.attributes.position.count),'merged meshes carry normals, texture coordinates and bounds');
@@ -65,7 +65,7 @@ const $=(p,id)=>p.d.getElementById(id);
   // planet detail
   const segs=()=>v.planetMeshes.map(([m])=>m.geometry.parameters.widthSegments).join();
   await setG('low');const lo=segs();await setG('high');const hi=segs();await setG('medium');const me=segs();
-  check(v.planetMeshes.length>=2&&lo.startsWith('40')&&hi.startsWith('96')&&me.startsWith('64'),'the planet is built more simply on lower presets ('+lo+' / '+me+' / '+hi+')');
+  {const ce=v.scene.getObjectByName('ceiling'),li=v.scene.getObjectByName('lights');check(v.planetMeshes.length===0&&ce&&!ce.castShadow&&li&&li.count>=300,'no planet any more: a ceiling of tiles and '+(li?li.count:0)+' light panels closes the office in, and the ceiling casts no shadow')}
   // contact shadows follow the ground
   const b=v.bots[0];v.blobTick();const bw=V();av.blob.getWorldPosition(bw);
   check(av.blob.visible&&Math.abs(bw.y-(v.floorBelow(av.group.position.x,av.group.position.y,av.group.position.z)+.02))<.03,'each pilot has a contact shadow on the deck under them');

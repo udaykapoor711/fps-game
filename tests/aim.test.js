@@ -47,10 +47,10 @@ const wheel=(p,deltaY,ctrlKey=false)=>p.w.dispatchEvent(new p.w.WheelEvent('whee
   const D=await open('D');const v=D.w.__vl,T=D.w.THREE,V=(x,y,z)=>new T.Vector3(x,y,z);
   // ---------- the rifle is named as an automatic ----------
   const car=v.W[0];
-  check(car.auto===true&&car.name==='Pulse auto rifle'&&car.short==='Auto rifle','the rifle is named as the automatic it is ('+car.name+')');
+  check(car.auto===true&&car.name==='Auto rifle'&&car.short==='Auto rifle','the rifle is named as the automatic it is ('+car.name+')');
   $(D,'soloBtn').click();await sleep(300);
   const slot=[...$(D,'slots').children][0];check(slot&&/Auto rifle/.test(slot.textContent),'the weapon bar shows Auto rifle');
-  check(/Pulse auto rifle/.test($(D,'wname').textContent),'the ammo panel names the Pulse auto rifle');
+  check(/Auto rifle/.test($(D,'wname').textContent),'the ammo panel names the auto rifle');
   check(!/(^|[^o] )Rifle,/.test(D.d.getElementById('help')?D.d.getElementById('help').textContent:''),'help text no longer calls it just Rifle');
   // ---------- aim down sights: the sight shows where shots go ----------
   v.P.pitch=0;v.P.yaw=0;v.RC.p=0;v.RC.y=0;
@@ -68,7 +68,7 @@ const wheel=(p,deltaY,ctrlKey=false)=>p.w.dispatchEvent(new p.w.WheelEvent('whee
   check(worst<.002,'standing still, aimed shots land inside the sight dot (widest '+(worst*1000).toFixed(2)+' mrad, the ring is 11 mrad)');
   check(v.aimDir(0).angleTo(fwd)<1e-9,'with no spread a shot goes exactly where the camera points');
   // an aimed shot at a wall leaves its mark in the middle of the view
-  v.bots.forEach(b=>{b.dead=true});v.P.pos.set(0,v.P.pos.y,20);v.P.vel.set(0,0,0);for(let i=0;i<20&&!(v.P.onGround&&Math.hypot(v.P.vel.x,v.P.vel.z)<.1);i++)await sleep(100);await sleep(150);v.camera.updateMatrixWorld(true);
+  v.bots.forEach(b=>{b.dead=true});v.P.pos.set(0,v.P.pos.y,20);v.P.vel.set(0,0,0);v.P.onGround=false;await sleep(50);for(let i=0;i<20&&!(v.P.onGround&&Math.hypot(v.P.vel.x,v.P.vel.z)<.1);i++)await sleep(100);await sleep(150);v.camera.updateMatrixWorld(true);
   const key=m=>m.uuid+m.position.toArray().map(x=>x.toFixed(3)).join();const before=v.marks.filter(m=>m.visible).map(key);v.inv.carbine.ammo=30;mouse(D,'mousedown');await sleep(30);mouse(D,'mouseup');await sleep(80);
   const nm=v.marks.filter(m=>m.visible&&!before.includes(key(m)));
   if(nm.length){const off=Math.min(...nm.map(m=>{const p=m.position.clone().project(v.camera);return Math.hypot(p.x*asp,p.y)}));check(off<.015,'an aimed shot marks the wall right under the sight dot (off by '+(off*100).toFixed(2)+'% of the view)')}

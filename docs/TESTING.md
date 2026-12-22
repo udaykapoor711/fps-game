@@ -4,7 +4,7 @@
 
 `cd tests && npm install && npm test` runs the real `index.html` in jsdom (Node 22, jsdom 24.1.3) with a stub WebGL renderer, a stub Web Audio context and a mock PeerJS broker that links several pages in one process.
 
-Latest run on the `fix3d` branch, all passing:
+Latest run on the `office` branch, all passing:
 
 | Suite | Checks | What it covers |
 |---|---|---|

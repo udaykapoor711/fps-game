@@ -49,9 +49,10 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   const D=await open('D');const v=D.w.__vl,T=D.w.THREE,V=()=>new T.Vector3();
   await waitModels(v);
   check(v.MDL.ready&&!v.MDL.fail,'the 3D character and gun models load ('+v.MDL.ms+' ms, '+(v.MDL.bytes/1024).toFixed(0)+' KB)');
-  check(fetched.filter(u=>/assets\/(trooper|rifle|sniper)\.glb$/.test(u)).length===3,'the three character model files are downloaded once each (body, auto rifle, sniper)');
-  check(v.MDL.bytes<1.2e6,'the three model files together stay under 1.2 MB ('+(v.MDL.bytes/1e6).toFixed(2)+' MB)');
-  check(v.MDL.tpl.length===5,'there is a model for each of the four suits and the training drone');
+  check(fetched.filter(u=>/assets\/(moves|people|rifle|sniper)\.glb$/.test(u)).length===4,'the four model files are downloaded once each (moves, office people, auto rifle, sniper)');
+  check(v.MDL.bytes<1.3e6,'the four model files together stay under 1.3 MB ('+(v.MDL.bytes/1e6).toFixed(2)+' MB)');
+  check(v.MDL.tpl.length===5,'there is an office person for each of the four characters and for the practice bots');
+  check(v.MDL.clipsBy.length===5&&v.MDL.clipsBy.every(c=>['idle','walk','jog','run','cidle','cwalk','prone','die','aim','rest'].every(k=>c[k]&&c[k].tracks.length>0)),'every person has all ten moves copied onto their own skeleton');
   // ---------- the arena pieces ----------
   for(let i=0;i<80&&!v.ARENA.ready&&!v.ARENA.fail;i++)await sleep(100);
   const A=v.ARENA;check(A.ready&&!A.fail,'the 3D arena pieces load ('+A.ms+' ms, '+(A.bytes/1024).toFixed(0)+' KB)');
@@ -59,24 +60,24 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(A.bytes<600e3,'the arena file stays under 600 KB ('+(A.bytes/1024).toFixed(0)+' KB)');
   check(A.group&&A.group.visible&&A.group.parent===v.scene,'the arena pieces are shown');
   check(A.hide.length>0&&A.hide.every(o=>!o.visible),'the plain boxes they replace are hidden ('+A.hide.length+' meshes)');
-  check(A.show.length>0&&A.show.every(o=>o.visible)&&A.show.reduce((n,o)=>n+o.geometry.index.count,0)>0,'the plain boxes that are not dressed (floors, stairs, low walls, lifts) are still drawn');
+  check(A.show.every(o=>o.visible)&&v.solidMeshes.filter(o=>o.userData&&o.userData.kd).length>60,'the boxes that are not dressed (walls, columns, server racks, lifts) stay drawn with their own office look');
   const dressed=v.solidMeshes.filter(o=>o.userData&&o.userData.dr);const kinds={};dressed.forEach(o=>kinds[o.userData.dr]=(kinds[o.userData.dr]||0)+1);
-  check(kinds.wall>40&&kinds.pillar>=20&&kinds.cont>20&&!kinds.crate,'walls, pillars and containers are dressed ('+JSON.stringify(kinds)+')');
+  check(kinds.cubicle>=10&&kinds.boxes>=10&&Object.keys(kinds).length===2,'cubicle pods get desks and computers, stacked pods become archive boxes ('+JSON.stringify(kinds)+')');
   const smalls=v.solidMeshes.filter(o=>o.userData&&o.userData.small);
-  check(smalls.length>20&&smalls.every(o=>!o.userData.dr&&!A.hide.includes(o)),'small crates keep their own painted crate look and are not covered by stretched model pieces ('+smalls.length+')');
-  check(Object.keys(v.ARENA_MAT).filter(k=>!/^crate/.test(k)).every(k=>v.ARENA_MAT[k].side===2),'wall and trim pieces are drawn from both sides, so walls are solid from behind');
+  check(smalls.length>20&&smalls.every(o=>o.userData.dr),'every cubicle pod is dressed ('+smalls.length+')');
+  check(v.ARENA_MAT.screen&&v.ARENA_MAT.screen.emissiveMap,'the computer screens show a lit picture');
   check(A.tris<260e3&&A.meshes<120,'the arena adds '+(A.tris/1000).toFixed(0)+'k triangles in '+A.meshes+' draw calls');
   // every piece sits inside the box it dresses, so what you see is what blocks you and your shots
   const boxes=dressed.map(o=>{const[w,h,d]=o.userData.sz,p=o.position;return[p.x-w/2,p.y-h/2,p.z-d/2,p.x+w/2,p.y+h/2,p.z+d/2]});let out=0,seen=0;
   for(const m of A.group.children){const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i+=5){seen++;const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);
     if(!boxes.some(b=>x>=b[0]-.02&&x<=b[3]+.02&&y>=b[1]-.02&&y<=b[4]+.02&&z>=b[2]-.02&&z<=b[5]+.02))out++}}
-  check(seen>1000&&out===0,'every arena piece stays inside the wall, pillar or crate it dresses ('+out+' of '+seen+' points outside)');
+  check(seen>1000&&out===0,'every office prop stays inside the cubicle pod it dresses ('+out+' of '+seen+' points outside)');
   // each dressed box is filled from end to end
   let gaps=0;for(const b of boxes){const c=[0,0,0,0,0,0].map((_,k)=>k<3?Infinity:-Infinity);
     for(const m of A.group.children){const bb=m.geometry.boundingBox;if(bb.max.x<b[0]||bb.min.x>b[3]||bb.max.z<b[2]||bb.min.z>b[5])continue;const pa=m.geometry.attributes.position;
       for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);if(x>=b[0]-.02&&x<=b[3]+.02&&y>=b[1]-.02&&y<=b[4]+.02&&z>=b[2]-.02&&z<=b[5]+.02){c[0]=Math.min(c[0],x);c[1]=Math.min(c[1],y);c[2]=Math.min(c[2],z);c[3]=Math.max(c[3],x);c[4]=Math.max(c[4],y);c[5]=Math.max(c[5],z)}}}
     if([0,1,2].some(k=>c[k]>b[k]+.15||c[k+3]<b[k+3]-.15))gaps++}
-  check(gaps===0,'each dressed wall, pillar and crate is filled edge to edge ('+gaps+' of '+boxes.length+' with a gap)');
+  check(gaps===0,'each dressed pod is filled edge to edge, partitions or boxes reaching its sides ('+gaps+' of '+boxes.length+' with a gap)');
   const solidsWith=JSON.stringify(v.solids);
   // menu: your own suit turning beside the menu
   await sleep(300);const sf=v.showFig;
@@ -98,7 +99,7 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   const rc=new T.Raycaster(hpos.clone().add(new T.Vector3(0,0,3)),new T.Vector3(0,0,-1));const hit=rc.intersectObjects(b.av.parts,false)[0];
   check(hit&&hit.object.userData.head,'a shot at a hidden head zone still counts as a head hit');
   // the model's head stays on the head hit zone while standing, crouching and lying down
-  const off=st=>{v.setStancePose(b.av,st);b.stance=st;for(let i=0;i<40;i++)v.walkAnim(b.av,0,1/30);b.av.group.updateMatrixWorld(true);const hb=b.av.m.group.getObjectByName('DEF-head').getWorldPosition(V());hp.updateMatrixWorld(true);const hq=hp.getWorldPosition(V());return hb.distanceTo(hq)};
+  const off=st=>{v.setStancePose(b.av,st);b.stance=st;for(let i=0;i<40;i++)v.walkAnim(b.av,0,1/30);b.av.group.updateMatrixWorld(true);const hb=b.av.m.group.getObjectByName('Cabeca').getWorldPosition(V());hp.updateMatrixWorld(true);const hq=hp.getWorldPosition(V());return hb.distanceTo(hq)};
   const o0=off(0),o1=off(1),o2=off(2);
   check(o0<.25,'standing, the model\'s head sits on the head hit zone ('+(o0*100|0)+' cm)');
   check(o1<.3,'crouching, the model\'s head sits near the head hit zone ('+(o1*100|0)+' cm)');
@@ -123,8 +124,8 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   check(blocked===0,'aiming the real auto rifle, nothing solid covers the middle of the sight ('+blocked+' of '+tot+' points)');
   mouse(D,'mouseup',2);await sleep(300);
   // your sleeves match your suit
-  const T3=D.w.THREE,shade=new T3.Color(v.SUIT_K[v.myChar].suit[0]).multiplyScalar(.2).getHex();const sl=[];v.vm.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===shade&&o.geometry.type==='CylinderGeometry')sl.push(o)});
-  check(sl.length>0,'your first person sleeves are a dark shade of your suit colour');
+  const shade=v.SUIT_K[v.myChar].suit[0];const sl=[];v.vm.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===shade&&o.geometry.type==='CylinderGeometry')sl.push(o)});
+  check(sl.length>0,'your first person sleeves are the colour of your character\'s jacket or shirt');
   check(sl.every(o=>o.geometry.parameters.height<=.45),'the sleeves are shorter, so they do not fill the bottom of the screen');
   // your own body when you go down
   v.P.hp=1;v.hurt(50,{});await sleep(200);
@@ -143,7 +144,7 @@ const waitModels=async v=>{for(let i=0;i<80&&!v.MDL.ready&&!v.MDL.fail;i++)await
   const F=await open('F',{fail:true});const vf=F.w.__vl;await waitModels(vf);
   check(!vf.MDL.ready&&!!vf.MDL.fail,'when the model files can\'t be downloaded the game notices');
   for(let i=0;i<30&&!vf.ARENA.fail;i++)await sleep(100);
-  check(!vf.ARENA.ready&&!!vf.ARENA.fail&&!vf.ARENA.group&&vf.scene.children.some(o=>o.isMesh&&o.visible&&o.userData.src&&o.userData.src.some(s=>s.userData.dr)),'when the arena file can\'t be downloaded the plain boxes stay');
+  check(!vf.ARENA.ready&&!!vf.ARENA.fail&&!vf.ARENA.group&&vf.scene.children.some(o=>o.isMesh&&o.visible&&o.userData.src&&o.userData.src.some(s=>s.userData.small)),'when the arena file can\'t be downloaded the plain boxes stay');
   check(JSON.stringify(vf.solids)===solidsWith,'the walls, cover and crates you bump into and shoot are exactly the same with or without the arena models ('+vf.solids.length+' boxes)');
   $(F,'soloBtn').click();await sleep(500);const bf=vf.bots[0];
   check(!bf.av.m&&bf.av.fig.visible&&bf.av.parts.length===11,'and plays on with the blocky figures and the same hit zones');

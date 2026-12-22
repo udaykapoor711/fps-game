@@ -47,20 +47,20 @@ const wheel=(p,deltaY,ctrlKey=false)=>p.w.dispatchEvent(new p.w.WheelEvent('whee
   const D=await open('D');const v=D.w.__vl,V=(x,y,z)=>new D.w.THREE.Vector3(x,y,z),H=v.HALF;
   // ---------- characters: four suits to choose from ----------
   const chips=[...$(D,'suits').children];
-  check(chips.map(b=>b.textContent).join()==='Vanguard,Scout,Engineer,Marksman','the menu offers four suits');
-  check(chips[0].getAttribute('aria-pressed')==='true'&&/square helmet/.test($(D,'suitNote').textContent),'Vanguard is chosen at first and its look is described');
-  chips[2].click();check(v.myChar===2&&D.w.localStorage.getItem('voidline.char')==='2'&&chips[2].getAttribute('aria-pressed')==='true'&&/tool pack/.test($(D,'suitNote').textContent),'choosing Engineer is applied, described and remembered');
+  check(chips.map(b=>b.textContent).join()==='Manager,Intern,IT tech,Director','the menu offers four office characters');
+  check(chips[0].getAttribute('aria-pressed')==='true'&&/navy suit/i.test($(D,'suitNote').textContent),'the Manager is chosen at first and their look is described');
+  chips[2].click();check(v.myChar===2&&D.w.localStorage.getItem('voidline.char')==='2'&&chips[2].getAttribute('aria-pressed')==='true'&&/blue shirt/.test($(D,'suitNote').textContent),'choosing the IT tech is applied, described and remembered');
   const avs=[0,1,2,3,4].map(c=>v.makeAvatar(1,'T'+c,c));
   check(avs.every(a=>a.parts.length===11&&a.parts.filter(p=>p.userData.head).length===2),'every suit has the same 11 hit parts, 2 of them count as the head');
   const size=a=>{a.group.updateMatrixWorld(true);const b=new D.w.THREE.Box3();a.parts.forEach(p=>b.expandByObject(p));return b.getSize(V(0,0,0))};
   const sz=avs.map(size),h0=sz[0].y;
   check(sz.every(s=>Math.abs(s.y-h0)<.08&&s.x<1.1&&s.z<1.3),'hit areas are the same height on every suit, so no look is harder to hit ('+sz.map(s=>s.y.toFixed(2)).join(' / ')+' m)');
   const look=a=>{const out=[];a.fig.traverse(o=>{if(o.isMesh&&o.material)out.push(o.material.color.getHexString()+(o.material.emissive?o.material.emissive.getHexString():''))});return out.sort().join()};
-  check(new Set(avs.map(look)).size===5,'each suit and the drone look different (colours, lights and shapes)');
-  check(new Set(avs.map(a=>a.head.geometry.type+a.parts[1].geometry.type+a.fig.children.length)).size>=4,'their helmets, packs and add-ons differ');
+  check(new Set(avs.map(look)).size===5,'each character and the practice bots look different (colours and shapes)');
+  check(new Set(avs.map(a=>a.parts[0].material.color.getHex())).size===5,'their jackets and shirts are different colours');
   check(avs.slice(0,4).every(a=>a.parts[0].geometry.type==='CylinderGeometry'&&a.parts[3].geometry.type==='CylinderGeometry'),'human suits use rounded torsos and limbs');
   avs.forEach(a=>v.scene.remove(a.group));
-  check(v.bots.every(b=>b.av.ch===4),'practice drones use the robot design');
+  check(v.bots.every(b=>b.av.ch===4),'practice bots use their own office look');
   // ---------- map ----------
   check(H===64&&v.MINI.range===40,'the deck is 128 m across (was 84 m), and the mini map shows 40 m around you');
   check(v.SPAWNS.length>=16&&v.SPAWNS.every(([x,z])=>!v.blocked(V(x,v.groundAt(x,z)+.01,z),.5,1.75)),'all '+v.SPAWNS.length+' spawn points are open');
